@@ -175,6 +175,10 @@ def selection_bar() -> html.Div:
             html.Button("Exclude these", id="exclude-selection", className="btn btn-small"),
             html.Button("Clear selection", id="clear-selection", className="btn btn-small btn-primary"),
         ], className="selection-actions"),
+        html.Details([
+            html.Summary("Show the selected patients"),
+            html.Div(id="selection-table"),
+        ], className="selection-details"),
     ], id="selection-bar", className="selection-bar", role="status", style={"display": "none"})
 
 
@@ -267,6 +271,32 @@ def update_selection_bar(selected, filtered):
     extra = f" ({hidden:,} more hidden by the filters)" if hidden else ""
     return {}, [f"{len(ids):,} patients selected", f" · {selected.get('source', '')}{extra}. ",
                 "Selected patients keep their colour in every chart; the others are greyed or shown as 'rest'."]
+
+
+TABLE_COLUMNS = [("pam50_subtype", "Subtype"), ("cohort", "Cohort"), ("age_at_diagnosis", "Age"),
+                 ("er_status", "ER"), ("vital_status", "Vital status")]
+TABLE_ROWS = 10
+
+
+@callback(Output("selection-table", "children"), Input("selected", "data"), Input("filtered-ids", "data"))
+def selection_table(selected, filtered):
+    ids = visible_selection(selected, filtered or [])
+    if not ids:
+        return ""
+    c = load_data().clinical.loc[ids]
+    cohorts = c["cohort"].astype(int).value_counts().sort_index()
+    mix = "Sampling cohorts: " + ", ".join(f"cohort {k}: {v:,}" for k, v in cohorts.items())
+    head = html.Tr([html.Th("Patient")] + [html.Th(title) for _, title in TABLE_COLUMNS])
+    rows = []
+    for pid in ids[:TABLE_ROWS]:
+        cells = [html.Td(str(pid)), html.Td(str(c.at[pid, "pam50_subtype"])), html.Td(int(c.at[pid, "cohort"])),
+                 html.Td(f"{c.at[pid, 'age_at_diagnosis']:.0f}"), html.Td(str(c.at[pid, "er_status"])),
+                 html.Td(str(c.at[pid, "vital_status"]))]
+        rows.append(html.Tr(cells))
+    note = f"First {min(TABLE_ROWS, len(ids))} of {len(ids):,} selected patients."
+    return [html.P(mix, className="small"),
+            html.Table([html.Thead(head), html.Tbody(rows)], className="data-table"),
+            html.P(note, className="muted small")]
 
 
 @callback(Output("selected", "data", allow_duplicate=True), Input("clear-selection", "n_clicks"),

@@ -120,7 +120,7 @@ def kpi_tiles(filtered, selected):
         ("Patients (after filters)", _fmt(k["n"], "n"), f"of {total:,} in the cohort", "n", "n"),
         ("Median age at diagnosis", _fmt(k["age"], "age"), "years", "age", "age"),
         ("Alive at 5 years", _fmt(k["dss5"], "pct"), "deaths from breast cancer only", "dss5", "pct"),
-        ("Died of breast cancer", _fmt(k["died"], "pct"), f"{k.get('died_n', 0):,} patients", "died", "pct"),
+        ("Died of breast cancer", _fmt(k["died"], "pct"), f"{k.get('died_n', 0):,} patients, whole follow-up", "died", "pct"),
         ("Median follow-up time", _fmt(k["followup"], "months"), "months since diagnosis", "followup", "months"),
     ]
     out = []

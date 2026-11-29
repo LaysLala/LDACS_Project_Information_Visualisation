@@ -107,7 +107,7 @@ All file paths in the code are relative to the project root.
 design of the dashboard. Besides `requirements.txt`, it needs:
 
 ```bash
-pip install jupyter matplotlib xgboost shap
+pip install jupyter
 ```
 
 Open it from the `notebooks/` folder and run all cells (about 2 minutes).
