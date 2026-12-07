@@ -1,1 +1,1 @@
-"""METABRIC Explorer - source package (data layer, theme, pages, algorithms)."""
+"""METABRIC Explorer - source package: data, analysis, figures, layout."""

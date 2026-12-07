@@ -49,6 +49,7 @@ put it.
 │   │                       selection, clinical / gene / mutation variables
 │   ├── analysis.py         survival share, mutual information, dimensionality reduction,
 │   │                       clustering, quality measures, cached heavy computations
+│   ├── __init__.py         marks src as a Python package
 │   ├── figures.py          colours and Plotly template, every chart builder (one section per page)
 │   └── layout.py           header, filter sidebar, selection bar, cards, help + app-wide callbacks
 ├── notebooks/
