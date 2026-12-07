@@ -58,6 +58,8 @@ put it.
 
 All file paths in the code are relative to the project root.
 
+Run `python app.py` to start the files and visualize the dashboard. A short guide opens on the first visit
+
 ---
 
 ## 3. Exploratory notebook
