@@ -7,9 +7,7 @@ expression z-scores for 489 genes and mutation status for 173 genes.
 It is aimed at a researcher who wants to understand how the molecular subtypes
 of breast cancer relate to clinical features, mutations and survival.
 
-Developed for the Information Visualization course project (LDACS2210, UCLouvain).
-
-**Authors:** Lays Zandomingos and Renan Toledo
+**Authors:** Lays Zandomingos and Renan Groto
 **Year:** 2026
 
 ---
@@ -35,46 +33,7 @@ put it.
 
 ---
 
-## 2. Installation
-
-Requires **Python 3.10 or newer**.
-
-> **Windows:** if `python` opens the Microsoft Store, Python is not on the PATH; use the
-> launcher `py` instead of `python` in the commands below (e.g. `py -m venv .venv`).
-
-```bash
-# 1. create and activate a virtual environment (from the project root)
-python -m venv .venv
-
-# Windows
-.venv\Scripts\activate
-# macOS / Linux
-source .venv/bin/activate
-
-# 2. install the dependencies
-pip install -r requirements.txt
-```
-
-To check that the dataset is found and read correctly:
-
-```bash
-python -m src.data
-```
-
----
-
-## 3. Running the dashboard
-
-```bash
-python app.py
-```
-
-Then open <http://127.0.0.1:8050> in a web browser. A short guide opens on the first visit
-(it can be reopened with the **Help** button).
-
----
-
-## 4. Project structure
+## 2. Project structure
 
 ```
 ├── app.py                  entry point of the dashboard (layout shell)
@@ -101,7 +60,7 @@ All file paths in the code are relative to the project root.
 
 ---
 
-## 5. Exploratory notebook (optional)
+## 3. Exploratory notebook
 
 `notebooks/Exploratory.ipynb` contains the exploratory analysis behind the
 design of the dashboard. Besides `requirements.txt`, it needs:
@@ -109,5 +68,3 @@ design of the dashboard. Besides `requirements.txt`, it needs:
 ```bash
 pip install jupyter
 ```
-
-Open it from the `notebooks/` folder and run all cells (about 2 minutes).
