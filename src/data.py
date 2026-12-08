@@ -23,10 +23,6 @@ import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_PATH = PROJECT_ROOT / "data" / "METABRIC_RNA_Mutation.csv"
-DATASET_URL = (
-    "https://www.kaggle.com/datasets/raghadalharbi/"
-    "breast-cancer-gene-expression-profiles-metabric"
-)
 
 FIRST_GENE_COLUMN = "brca1"  # first mRNA column in the CSV
 MUTATION_SUFFIX = "_mut"

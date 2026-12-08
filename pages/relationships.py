@@ -1,14 +1,5 @@
 """
-Page 2 - Relationships & genomics: how are the variables, genes and mutations linked?
-
-Cards (2 x 2):
-  association matrix  (normalized mutual information / Spearman)  -- click a cell -> pair view
-  pair view           (cross-table / scatter / box, from the variable types) -- click / box-select -> selection
-  mutation frequency  (selection vs rest, or per subtype)          -- click -> selection
-  cluster heatmap     (mean expression per group + gene dendrogram) -- click a gene -> pair view
-"""
-
-from __future__ import annotations
+Page 2 - Relationships & genomics"""
 
 import dash
 import pandas as pd
@@ -32,10 +23,7 @@ DEFAULT_X, DEFAULT_Y = "clin:integrative_cluster", "clin:pam50_subtype"
 def _sel(selected, filtered):
     return pd.Index(visible_selection(selected, filtered or []))
 
-
-# --------------------------------------------------------------------------- #
 # Layout
-# --------------------------------------------------------------------------- #
 layout = html.Div([
     html.Div([
         card("How are the variables linked?",
@@ -135,10 +123,7 @@ def matrix_click(click, figure):
     row, col = custom
     return f"clin:{col}", f"clin:{row}"
 
-
-# --------------------------------------------------------------------------- #
 # Pair view
-# --------------------------------------------------------------------------- #
 @callback(Output("rel-pair", "figure"), Output("rel-pair-note", "children"), Output("rel-colour", "disabled"),
           Input("filtered-ids", "data"), Input("selected", "data"), Input("rel-x", "value"),
           Input("rel-y", "value"), Input("rel-colour", "value"))
@@ -183,10 +168,7 @@ def pair_select(click, box, x, y, filtered, figure):
                               column, category)
     return no_update
 
-
-# --------------------------------------------------------------------------- #
 # Mutation frequency
-# --------------------------------------------------------------------------- #
 def _clusters(res):
     return pd.Series(res["labels"], index=res["ids"]) if res else None
 
@@ -235,10 +217,7 @@ def mutation_select(click, mode, filtered, res, figure):
         source += f" in {where}"
     return make_selection(ids[mask.to_numpy()], source + " (Relationships)")
 
-
-# --------------------------------------------------------------------------- #
 # Cluster heatmap
-# --------------------------------------------------------------------------- #
 @callback(Output("rel-heat", "figure"), Output("rel-heat-note", "children"),
           Input("filtered-ids", "data"), Input("selected", "data"), Input("rel-heat-mode", "value"),
           Input("rel-heat-n", "value"), Input("cluster-result", "data"))

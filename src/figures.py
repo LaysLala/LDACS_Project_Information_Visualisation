@@ -8,8 +8,6 @@ Relationships & genomics page.
 Clusters & projections page.
 """
 
-from __future__ import annotations
-
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -30,7 +28,6 @@ FONT_SIZE = 13
 TITLE_SIZE = 15
 
 SURFACE = "#fcfcfb"         # chart background
-PAGE = "#f5f5f3"            # page background behind cards
 TEXT = "#0b0b0b"            # primary ink
 TEXT_SECONDARY = "#52514e"  # secondary ink (axis titles, captions)
 TEXT_MUTED = "#898781"      # tick labels, annotations
@@ -106,7 +103,6 @@ SEQUENTIAL: list[list] = [
 # Selection (linked brushing)
 SELECTED_OPACITY = 0.85
 UNSELECTED_COLOR = "#d9d8d2"
-UNSELECTED_OPACITY = 0.25
 MARKER_SIZE = 6
 
 # Helpers

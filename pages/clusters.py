@@ -1,15 +1,6 @@
 """
-Page 3 - Clusters & projections: is there structure in gene expression, and what is it good for?
-
-Settings + Run  -> projection (PCA / t-SNE / UMAP) and clustering (K-means / hierarchical / DBSCAN)
-                   on the 489 mRNA z-scores of the filtered patients; cached, stored app-wide
-Projection      -> coloured by cluster or any variable; lasso / box = selection
-Diagnostics     -> choose k (W, B, CH) or k-distance (DBSCAN) · R_NX quality · dendrogram (click a branch)
-Composition     -> cluster x molecular subtype + purity (click = selection)
-Survival        -> share alive over the first 5 years, per cluster
+Page 3 - Clusters & projections
 """
-
-from __future__ import annotations
 
 import time
 
@@ -41,10 +32,7 @@ def _slider(cid, lo, hi, step, value, marks):
 def _block(cid, children):
     return html.Div(children, id=cid, className="param-block")
 
-
-# --------------------------------------------------------------------------- #
 # Layout
-# --------------------------------------------------------------------------- #
 settings = card("Settings", [
     html.Div([
         html.Span("Projection (2-D view)", className="param-title"),
@@ -130,22 +118,19 @@ layout = html.Div([
                      "for everybody. Click 'Whole cluster' or a cell to select those patients.",
            class_name="span-5"),
         card("Survival per cluster", [
-            dcc.Loading(dcc.Graph(id="cl-km", config=SIMPLE_CONFIG, style={"height": "260px"}),
+            dcc.Loading(dcc.Graph(id="cl-surv", config=SIMPLE_CONFIG, style={"height": "260px"}),
                         type="dot", delay_show=300, color=CATEGORICAL[0]),
-            html.P(id="cl-km-note", className="card-note"),
+            html.P(id="cl-surv-note", className="card-note"),
         ], help_text="Share of patients alive at each month of the first 5 years, per cluster: do clusters found from gene expression alone have "
                      "different prognosis? Same rules as on the Overview page.",
-           controls=[dcc.RadioItems(id="cl-km-event", className="segmented", inline=True, value="dss_event",
+           controls=[dcc.RadioItems(id="cl-surv-event", className="segmented", inline=True, value="dss_event",
                                     options=[{"label": "Disease-specific", "value": "dss_event"},
                                              {"label": "Overall", "value": "os_event"}])],
            class_name="span-7"),
     ], className="row"),
 ], className="page")
 
-
-# --------------------------------------------------------------------------- #
 # Settings
-# --------------------------------------------------------------------------- #
 SHOW, HIDE = {}, {"display": "none"}
 
 
@@ -215,10 +200,7 @@ def _status(res, from_cache=False):
         text += f" · ⚠ {inv:,} inversions in the tree"
     return text
 
-
-# --------------------------------------------------------------------------- #
 # Projection
-# --------------------------------------------------------------------------- #
 def _patients(res, filtered):
     kept = set(filtered or [])
     return pd.Index([i for i in res["ids"] if i in kept])
@@ -253,10 +235,7 @@ def projection_select(box):
             ids.append(cd[0] if isinstance(cd, list) else cd)
     return make_selection(ids, "lasso in the projection (Clusters)") if ids else no_update
 
-
-# --------------------------------------------------------------------------- #
 # Diagnostics
-# --------------------------------------------------------------------------- #
 @callback(Output("cl-diag-graph", "figure"), Output("cl-diag-note", "children"),
           Input("cluster-result", "data"), Input("cl-diag", "value"))
 def diagnostics(res, tab):
@@ -300,10 +279,7 @@ def branch_select(click, res, tab):
                                tuple(res["ids"]))
     return make_selection(members, f"dendrogram branch of {len(members):,} patients (Clusters)")
 
-
-# --------------------------------------------------------------------------- #
 # Composition and survival
-# --------------------------------------------------------------------------- #
 def _cluster_series(res, filtered):
     s = pd.Series(res["labels"], index=res["ids"])
     return s[s.index.isin(set(filtered or []))]
@@ -343,8 +319,8 @@ def composition_select(click, figure, res, filtered):
     return make_selection(ids, f"cluster {cluster} (Clusters)")
 
 
-@callback(Output("cl-km", "figure"), Output("cl-km-note", "children"),
-          Input("cluster-result", "data"), Input("filtered-ids", "data"), Input("cl-km-event", "value"))
+@callback(Output("cl-surv", "figure"), Output("cl-surv-note", "children"),
+          Input("cluster-result", "data"), Input("filtered-ids", "data"), Input("cl-surv-event", "value"))
 def survival(res, filtered, event):
     if not res:
         return figures.empty_figure("Press Run first", 260), ""

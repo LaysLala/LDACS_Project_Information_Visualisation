@@ -1,12 +1,6 @@
 """
-Page 1 - Overview: who are the (filtered) patients and how do they survive?
-
-Cards: KPI tiles, patients per subtype (click = select), survival over the first 5 years
-split by any variable or by selection vs rest, distribution of a numeric
-variable (box-select a range = select), categorical breakdown (click = select).
+Page 1 - Overview
 """
-
-from __future__ import annotations
 
 import dash
 import numpy as np
@@ -25,7 +19,7 @@ BREAKDOWN_OPTIONS = [{"label": "Receptors (ER, PR, HER2)", "value": "receptors"}
     {"label": label(c), "value": c} for c in categorical_columns()
     if c not in ("pam50_subtype", "er_status", "pr_status", "her2_status")]
 # one height per chart, used by both the container and the figure (they must match)
-H_SUBTYPES, H_KM, H_DIST, H_BREAK = 270, 250, 235, 290
+H_SUBTYPES, H_SURV, H_DIST, H_BREAK = 270, 250, 235, 290
 
 DIST_OPTIONS = [{"label": label(c), "value": c} for c in NUMERIC_CLINICAL]
 
@@ -36,10 +30,7 @@ def _frames(filtered, selected):
     sel = pd.Index(visible_selection(selected, filtered or []))
     return df, sel
 
-
-# --------------------------------------------------------------------------- #
 # Layout
-# --------------------------------------------------------------------------- #
 layout = html.Div([
     html.Div(id="ov-kpis", className="kpi-row", **{"aria-live": "polite"}),
 
@@ -49,16 +40,16 @@ layout = html.Div([
                        "show all filtered patients and solid bars the selected ones. Click a bar to select "
                        "the patients of that subtype. Colours are the same on every page.",
              class_name="span-5"),
-        card("Survival over the first 5 years", [graph("ov-km", H_KM), html.P(id="ov-km-test", className="card-note")],
+        card("Survival over the first 5 years", [graph("ov-surv", H_SURV), html.P(id="ov-surv-note", className="card-note")],
              help_text="For each month after diagnosis, the share of patients still alive among the patients "
                        "whose status at that month is known (patients whose follow-up ended earlier, still "
                        "alive, are left out). Shown over the first 5 years, when almost every patient's status "
                        "is known. Disease-specific: only deaths from breast cancer count; overall: deaths of "
                        "any cause. A new selection switches the chart to 'selection vs rest'.",
              controls=[
-                 labelled("Split by", dcc.Dropdown(id="ov-km-split", options=SPLIT_OPTIONS, value="pam50_subtype",
+                 labelled("Split by", dcc.Dropdown(id="ov-surv-split", options=SPLIT_OPTIONS, value="pam50_subtype",
                                                    clearable=False, className="dropdown")),
-                 dcc.RadioItems(id="ov-km-event", className="segmented", inline=True, value="dss_event",
+                 dcc.RadioItems(id="ov-surv-event", className="segmented", inline=True, value="dss_event",
                                 options=[{"label": "Disease-specific", "value": "dss_event"},
                                          {"label": "Overall", "value": "os_event"}]),
              ],
@@ -100,10 +91,7 @@ layout = html.Div([
     ], className="row"),
 ], className="page")
 
-
-# --------------------------------------------------------------------------- #
 # KPI tiles
-# --------------------------------------------------------------------------- #
 def _fmt(value, kind):
     if value is None or (isinstance(value, float) and np.isnan(value)):
         return "–"
@@ -133,9 +121,7 @@ def kpi_tiles(filtered, selected):
     return out
 
 
-# --------------------------------------------------------------------------- #
 # Subtypes
-# --------------------------------------------------------------------------- #
 @callback(Output("ov-subtypes", "figure"), Input("filtered-ids", "data"), Input("selected", "data"))
 def subtype_chart(filtered, selected):
     df, sel = _frames(filtered, selected)
@@ -152,13 +138,10 @@ def select_subtype(click, filtered):
     ids = df.index[df["pam50_subtype"].astype(str) == subtype]
     return make_selection(ids, f"subtype {subtype} (Overview)", "pam50_subtype", subtype)
 
-
-# --------------------------------------------------------------------------- #
 # Survival
-# --------------------------------------------------------------------------- #
-@callback(Output("ov-km-split", "options"), Output("ov-km-split", "value"),
+@callback(Output("ov-surv-split", "options"), Output("ov-surv-split", "value"),
           Input("selected", "data"), Input("filtered-ids", "data"), Input("cluster-result", "data"),
-          State("ov-km-split", "value"))
+          State("ov-surv-split", "value"))
 def split_options(selected, filtered, clusters, current):
     """A new selection switches the survival chart to 'selection vs rest' (the user can still pick
     another split); clearing the selection switches back to the subtypes."""
@@ -178,18 +161,15 @@ def cluster_series(res) -> pd.Series | None:
     return pd.Series(res["labels"], index=res["ids"]) if res else None
 
 
-@callback(Output("ov-km", "figure"), Output("ov-km-test", "children"),
+@callback(Output("ov-surv", "figure"), Output("ov-surv-note", "children"),
           Input("filtered-ids", "data"), Input("selected", "data"),
-          Input("ov-km-split", "value"), Input("ov-km-event", "value"), Input("cluster-result", "data"))
+          Input("ov-surv-split", "value"), Input("ov-surv-event", "value"), Input("cluster-result", "data"))
 def survival_chart(filtered, selected, split, event, clusters):
     df, sel = _frames(filtered, selected)
     groups, order, colors = figures.survival_groups(df, split, sel, cluster_series(clusters))
-    return figures.survival_figure(df, groups, order, colors, event=event, height=H_KM)
+    return figures.survival_figure(df, groups, order, colors, event=event, height=H_SURV)
 
-
-# --------------------------------------------------------------------------- #
 # Distribution
-# --------------------------------------------------------------------------- #
 @callback(Output("ov-dist-bins", "disabled"), Input("ov-dist-kind", "value"))
 def dist_controls(kind):
     return kind != "hist"
@@ -228,10 +208,7 @@ def select_range(selection, column, log_flag, kind, filtered):
     ids = df.index[df[column].between(lo, hi)]
     return make_selection(ids, f"{label(column)} between {lo:.1f} and {hi:.1f} (Overview)", column, [lo, hi])
 
-
-# --------------------------------------------------------------------------- #
 # Categorical breakdown
-# --------------------------------------------------------------------------- #
 @callback(Output("ov-breakdown", "figure"), Input("filtered-ids", "data"), Input("selected", "data"),
           Input("ov-break-var", "value"))
 def breakdown_chart(filtered, selected, variable):
