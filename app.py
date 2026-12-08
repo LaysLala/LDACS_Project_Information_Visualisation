@@ -1,13 +1,8 @@
 """
 METABRIC Explorer: entry point.
-
-    python app.py            then open http://127.0.0.1:8050
-
 Layout: header (page tabs, patient counter, reset, help) + filter sidebar +
 selection bar + the current page (pages/*.py, registered with Dash Pages).
 """
-
-from __future__ import annotations
 
 import sys
 import threading
@@ -15,26 +10,26 @@ import threading
 import dash
 from dash import Dash, dcc, html
 
-from src.data import EMPTY_MANUAL, DatasetMissingError, load_data
+from src.data import EMPTY_MANUAL, load_data
 from src.figures import register_template
 
 try:
     load_data()  # read and clean the CSV once, at start-up (cached afterwards)
-except DatasetMissingError as error:
+except FileNotFoundError as error:  # the CSV is not in data/
     sys.exit(f"\n{error}\n")
 
 register_template()
 
 
 def _warm_up_umap() -> None:
-    """UMAP compiles its code (numba) the first time it runs, which adds ~15-20 s to the first
-    'Run'. Doing it once in the background at start-up hides that delay from the user."""
+    """UMAP compiles its code the first time it runs, which adds ~15-20 s to the first
+    'Run'. This avoids delay for the user at first time."""
     try:
         import numpy as np
 
         from src.analysis import umap
         umap(np.random.default_rng(0).normal(size=(60, 5)), n_neighbors=5)
-    except Exception:  # the warm-up is only an optimisation
+    except Exception:  # It is ok if it fails, just an optimization
         pass
 
 
@@ -44,13 +39,13 @@ app = Dash(
     __name__,
     use_pages=True,
     title="METABRIC Explorer",
-    suppress_callback_exceptions=True,
-    external_stylesheets=["https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"],
-)
+    suppress_callback_exceptions=True  # to not complain in a current layout that an ID does not exist
+    )
 
 # importing src.layout also registers the app-wide callbacks
 from src.layout import header, help_panel, selection_bar, sidebar  # noqa: E402
 
+# key for storing values without needing to reloading them.
 app.layout = html.Div([
     dcc.Location(id="url"),
     dcc.Store(id="filtered-ids"),

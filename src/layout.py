@@ -1,14 +1,9 @@
 """
-Interface layer: the parts of the page shared by all pages, and the app-wide
-callbacks that drive them.
-
 Sections
 1. Components: header, filter sidebar, selection bar, cards, help panel.
-2. App-wide callbacks: filters, selection, header counter, help. They are
+2. All app callbacks: filters, selection, header counter, help. They are
    registered when this module is imported (by app.py and by the pages).
 """
-
-from __future__ import annotations
 
 from dash import Input, Output, State, callback, ctx, dcc, html, no_update
 
@@ -18,14 +13,8 @@ from src.data import (CHECKLIST_FILTERS, EMPTY_MANUAL, RECEPTOR_FILTERS, TREATME
                       selection_as_filter, visible_selection)
 
 
-# =============================================================================
 # 1. Components: header, filter sidebar, selection bar, cards, help
-# =============================================================================
-# Layout building blocks shared by every page: header, filter sidebar,
-# selection bar, help panel, and the `card` wrapper used for every chart.
-#
-# Styling lives in assets/style.css; colours and fonts match the theme section of src/figures.py.
-
+# shared in every place
 PAGES = [  # (path, tab label)
     ("/", "Overview"),
     ("/relationships", "Relationships & genomics"),
@@ -39,9 +28,8 @@ GRAPH_CONFIG = {
 }
 
 
-# --------------------------------------------------------------------------- #
+
 # Generic pieces
-# --------------------------------------------------------------------------- #
 def info(text: str) -> html.Details:
     """Small (i) button that reveals a help text: details on demand, no callback."""
     return html.Details([html.Summary("i", title="About this view", **{"aria-label": "About this view"}),
@@ -72,9 +60,7 @@ def labelled(text: str, control, class_name: str = "control") -> html.Label:
     return html.Label([html.Span(text, className="control-label"), control], className=class_name)
 
 
-# --------------------------------------------------------------------------- #
 # Header
-# --------------------------------------------------------------------------- #
 def header() -> html.Header:
     nav = [dcc.Link(text, href=path, id=f"nav-{i}", className="nav-link") for i, (path, text) in enumerate(PAGES)]
     return html.Header([
@@ -164,9 +150,8 @@ def sidebar() -> html.Aside:
     ], className="sidebar", **{"aria-label": "Filters"})
 
 
-# --------------------------------------------------------------------------- #
+
 # Selection bar (under the header, visible only when patients are selected)
-# --------------------------------------------------------------------------- #
 def selection_bar() -> html.Div:
     return html.Div([
         html.Span(id="selection-text", className="selection-text"),
@@ -182,9 +167,7 @@ def selection_bar() -> html.Div:
     ], id="selection-bar", className="selection-bar", role="status", style={"display": "none"})
 
 
-# --------------------------------------------------------------------------- #
 # Help panel
-# --------------------------------------------------------------------------- #
 HELP_SECTIONS = [
     ("1 · Filter", "The sidebar on the left removes patients from every chart on every page (subtype, "
                    "receptors, age, stage, grade, vital status, treatment). The header shows how many "
@@ -220,14 +203,7 @@ def help_panel() -> html.Div:
     ], id="help-panel", className="modal-backdrop", style={"display": "none"})
 
 
-# =============================================================================
 # 2. App-wide callbacks (registered when this module is imported)
-# =============================================================================
-# App-wide callbacks: filters -> filtered ids, selection bar, header counter,
-# Keep only / Exclude / Reset, help panel and active page tab.
-#
-# Page-specific callbacks live in their page module (pages/*.py).
-
 FILTER_IDS = list(CHECKLIST_FILTERS) + list(RECEPTOR_FILTERS) + list(TREATMENT_FILTERS) + ["f-age"]
 FILTER_INPUTS = [Input(cid, "value") for cid in FILTER_IDS]
 
@@ -245,7 +221,7 @@ def subtype_counts(*args):
     """Scented widget: next to each subtype, how many patients it has under the other filters."""
     *values, manual = args
     filters = dict(zip([c for c in FILTER_IDS if c != "f-subtype"], values))
-    ids = apply_filters(filters, manual, skip="f-subtype")
+    ids = apply_filters(filters, manual)  # the subtype checklist is left out of `filters` on purpose
     counts = load_data().clinical.loc[ids, "pam50_subtype"].astype(str).value_counts()
     return [subtype_option(s, int(counts.get(s, 0))) for s in checklist_options("pam50_subtype")]
 
