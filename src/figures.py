@@ -1,15 +1,11 @@
 """
 Visualization layer: colours, the Plotly template and every figure builder.
 
-Figure builders are pure functions (data in, Plotly figure out): they know
-nothing about callbacks, so they can be tested without a browser and reused by
-several pages and by the notebook.
-
 Sections
-1. Theme: colours and the Plotly template.
-2. Overview page.
-3. Relationships & genomics page.
-4. Clusters & projections page.
+Theme: colours and the Plotly template.
+Overview page.
+Relationships & genomics page.
+Clusters & projections page.
 """
 
 from __future__ import annotations
@@ -25,32 +21,8 @@ from src import analysis, data
 from src.data import NUMERIC_CLINICAL, UNKNOWN, label, load_data, ordered_categories
 
 
-# =============================================================================
+
 # 1. Theme: colours and the Plotly template
-# =============================================================================
-# Visual identity shared by every chart in the dashboard.
-#
-# Why one place: the evaluation grid rewards consistency (fonts, colours and
-# styles identical across views) and colour-blind accessibility. Every figure
-# uses the "metabric" Plotly template, and every colour *meaning* is defined
-# once here.
-#
-# Colour rules
-# ------------
-# - One colour = one meaning, everywhere. A PAM50 subtype has the same colour on
-#   every page, so users can recognise it without reading the legend twice.
-# - Categorical palettes were checked with a colour-vision-deficiency validator
-#   (OKLab distance between colours under deuteranopia/protanopia/tritanopia).
-#   Colour is never the only cue: legends and hover labels are always present.
-# - Diverging scale (z-scores, correlations): blue = low/negative, grey = 0,
-#   red = high/positive. Two opposite hues with a neutral midpoint, never a
-#   rainbow.
-# - Sequential scale (counts, mutual information, frequencies): one hue,
-#   light -> dark.
-# - Selections: selected marks keep their colour; everything else turns light
-#   grey and fades.
-#
-# Call `register_template()` once (app.py or a notebook) before building figures.
 
 # Typography & surfaces
 FONT_FAMILY = "Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
@@ -70,9 +42,6 @@ AXIS = "#c3c2b7"            # axis lines / baselines
 # PAM50 molecular subtypes - Okabe & Ito (2008) colour-blind-safe palette,
 # assigned with meaning: the two luminal subtypes share the blue family,
 # the aggressive Basal subtype gets the warmest colour.
-# Validated: lightness band, chroma and normal-vision checks pass; the closest
-# pair under deuteranopia (Normal vs Her2, dE 7.6) is in the "legal with a
-# secondary cue" band -> legends/hover always shown.
 SUBTYPE_COLORS: dict[str, str] = {
     "LumA": "#0072B2",
     "LumB": "#56B4E9",
@@ -120,8 +89,6 @@ DIVERGING: list[list] = [
     [1.0, "#9b1c1c"],
 ]
 # mRNA z-scores reach +20 for a few patients; clip the colour range so those
-# outliers don't wash out everything else (values beyond are shown at the end
-# colour, the exact value stays in the tooltip).
 ZSCORE_RANGE = (-3.0, 3.0)
 
 # Sequential: single blue hue, light -> dark.
@@ -230,17 +197,11 @@ def register_template() -> None:
     pio.templates["metabric"] = TEMPLATE
     pio.templates.default = "simple_white+metabric"
 
-
-# =============================================================================
 # 2. Overview page
-# =============================================================================
-# Figure builders: pure functions (data in, Plotly figure out), so they can be
-# tested without the app and reused across pages.
-#
-# Conventions (see the theme section above and docs/study_guide.md):
+
+# Conventions
 # - every axis has a title with units; every trace has a hover template;
-# - a selection is shown in colour and the rest in light grey, or as a
-#   separate "Selection" series when comparing;
+# - a selection is shown in colour and the rest in light grey, or as a separate "Selection" series when comparing;
 # - PAM50 subtypes always use their fixed colours.
 
 MIN_GROUP = 10        # groups smaller than this are left out of survival curves
@@ -259,9 +220,7 @@ def empty_figure(message: str, height: int = 300) -> go.Figure:
     return fig
 
 
-# --------------------------------------------------------------------------- #
 # KPI tiles
-# --------------------------------------------------------------------------- #
 def kpis(df: pd.DataFrame) -> dict:
     """Headline numbers for a group of patients."""
     if len(df) == 0:
@@ -278,9 +237,8 @@ def kpis(df: pd.DataFrame) -> dict:
     }
 
 
-# --------------------------------------------------------------------------- #
+
 # Patients per subtype
-# --------------------------------------------------------------------------- #
 def subtype_bars(df: pd.DataFrame, selected: pd.Index, height: int = 300) -> go.Figure:
     if len(df) == 0:
         return empty_figure("No patients match the filters", height)
@@ -316,9 +274,7 @@ def subtype_bars(df: pd.DataFrame, selected: pd.Index, height: int = 300) -> go.
     return fig
 
 
-# --------------------------------------------------------------------------- #
 # Survival over the first 5 years
-# --------------------------------------------------------------------------- #
 def survival_groups(df: pd.DataFrame, split: str, selected: pd.Index,
                     clusters: pd.Series | None = None) -> tuple[pd.Series, list, dict]:
     """Group label per patient, group order and colours for a survival split."""
@@ -374,9 +330,7 @@ def survival_figure(df: pd.DataFrame, groups: pd.Series, order: list, colors: di
     return fig, summary
 
 
-# --------------------------------------------------------------------------- #
 # Distribution of a numeric variable
-# --------------------------------------------------------------------------- #
 LOG_TICKS = [0, 1, 2, 5, 10, 20, 50, 100, 200]
 
 
@@ -562,9 +516,8 @@ SHORT = {
 MIN_PATIENTS = 10
 
 
-# --------------------------------------------------------------------------- #
 # Association matrix
-# --------------------------------------------------------------------------- #
+
 def association_values(df: pd.DataFrame, mode: str) -> tuple[pd.DataFrame, list[str]]:
     """Symmetric matrix of associations between the clinical variables of `mode`."""
     if mode == "num":
@@ -621,9 +574,7 @@ def association_matrix(df: pd.DataFrame, mode: str, picked: tuple[str, str] | No
     return fig
 
 
-# --------------------------------------------------------------------------- #
 # Pair view
-# --------------------------------------------------------------------------- #
 def pair_kind(xkey: str, ykey: str) -> str:
     kinds = {data.describe(xkey).kind, data.describe(ykey).kind}
     return {frozenset({"cat"}): "crosstab", frozenset({"num"}): "scatter"}.get(frozenset(kinds), "box")
@@ -745,10 +696,7 @@ def _boxes(numkey, catkey, ids, selected, height):
     spread = f"medians from {medians.min():.2f} to {medians.max():.2f}" if len(medians) else ""
     return fig, f"Numeric × categorical → box plots per group · n = {len(y):,} · {spread} · click a box to select its group"
 
-
-# --------------------------------------------------------------------------- #
 # Mutation frequency
-# --------------------------------------------------------------------------- #
 def top_mutated(ids, n: int) -> list[str]:
     return load_data().mutations.loc[ids].mean().nlargest(n).index.tolist()
 
@@ -810,10 +758,7 @@ def mutation_figure(ids, selected: pd.Index, mode: str, n_genes: int = 8, height
                       legend=dict(orientation="h", y=1.02, x=1, xanchor="right", yanchor="bottom"))
     return fig
 
-
-# --------------------------------------------------------------------------- #
 # Cluster heatmap (mean expression per group + gene dendrogram)
-# --------------------------------------------------------------------------- #
 def expression_groups(ids, selected: pd.Index, mode: str,
                       clusters: pd.Series | None = None) -> tuple[pd.Series, list[str], dict]:
     if mode == "cluster" and clusters is not None:
@@ -867,7 +812,7 @@ def expression_heatmap(ids, selected: pd.Index, mode: str, n_genes: int = 20,
                         np.broadcast_to(np.array(order, dtype=object), m.shape),
                         np.broadcast_to(share.loc[leaves].to_numpy()[:, None], m.shape)])
     fig.add_trace(go.Heatmap(
-        z=m.to_numpy(), x=order, y=ypos, colorscale=DIVERGING, zmid=0, zmin=-lim, zmax=lim,
+        z=m.to_numpy(), x=order, y=ypos.tolist(), colorscale=DIVERGING, zmid=0, zmin=-lim, zmax=lim,
         # values printed in the cells only while rows are tall enough to read them
         text=m.round(1).astype(str).to_numpy(), texttemplate="%{text}" if len(leaves) <= 15 else "",
         textfont=dict(size=11),
@@ -884,19 +829,7 @@ def expression_heatmap(ids, selected: pd.Index, mode: str, n_genes: int = 20,
     fig.update_layout(height=height, margin=dict(l=8, r=8, t=24, b=8), clickmode="event")
     return fig, leaves
 
-
-# =============================================================================
 # 4. Clusters & projections page
-# =============================================================================
-# Figure builders for page 3 - Clusters & projections.
-#
-#     projection_figure   2-D projection coloured by cluster or any variable (lasso / box = selection)
-#     choose_k_figure     W, B and Calinski-Harabasz for k = 2..8 (TP3, lecture 06)
-#     kdistance_figure    sorted k-distance curve with the chosen eps (DBSCAN heuristic, TP3)
-#     rnx_figure          neighbourhood preservation R_NX(K) of the projection (TP6, DR lecture)
-#     dendrogram_figure   truncated dendrogram with the cut and clickable branches (lectures 05-06)
-#     composition_figure  cluster x PAM50 subtype (row %) with purity
-
 NOISE = "Noise"
 
 
@@ -916,9 +849,7 @@ def cluster_colors(order: list[str]) -> dict:
     return cmap
 
 
-# --------------------------------------------------------------------------- #
 # Projection
-# --------------------------------------------------------------------------- #
 def projection_figure(res: dict, visible: pd.Index, selected: pd.Index, colour: str,
                       height: int = 360) -> go.Figure:
     pts = pd.DataFrame({"x": res["x"], "y": res["y"], "cluster": res["labels"]}, index=res["ids"])
@@ -988,9 +919,7 @@ def _points(part: pd.DataFrame, name: str, color: str, head: str) -> go.Scatterg
                         hovertemplate=head + "<br>patient %{customdata[0]} · cluster %{customdata[1]}<extra></extra>")
 
 
-# --------------------------------------------------------------------------- #
 # Diagnostics
-# --------------------------------------------------------------------------- #
 def choose_k_figure(table: pd.DataFrame, k: int | None, height: int = 300) -> go.Figure:
     panels = [("W", "Within-cluster SS (W) ↓"), ("B", "Between-cluster SS (B) ↑"), ("CH", "Calinski–Harabasz ↑")]
     fig = make_subplots(rows=3, cols=1, subplot_titles=[t for _, t in panels], vertical_spacing=0.13, shared_xaxes=True)
@@ -1069,10 +998,7 @@ def dendrogram_figure(Z: np.ndarray, k: int, n: int, inversions: int, height: in
                            font=dict(color=CATEGORICAL[7], size=12), bgcolor="rgba(255,255,255,0.85)")
     return fig
 
-
-# --------------------------------------------------------------------------- #
 # Clusters vs subtypes
-# --------------------------------------------------------------------------- #
 def composition_figure(clusters: pd.Series, subtypes: pd.Series, height: int = 260) -> go.Figure:
     order = cluster_order(clusters)
     subs = [s for s in data.categories("clin:pam50_subtype", subtypes) if s not in ("NC", "Unknown")]

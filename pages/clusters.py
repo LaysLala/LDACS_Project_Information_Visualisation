@@ -20,7 +20,7 @@ from dash import Input, Output, State, callback, dcc, html, no_update
 from src import analysis, data, figures
 from src.data import load_data, make_selection, visible_selection
 from src.figures import CATEGORICAL
-from src.layout import card, labelled
+from src.layout import card, clicked_customdata, labelled
 
 dash.register_page(__name__, path="/clusters", name="Clusters & projections",
                    title="Clusters & projections · METABRIC Explorer", order=2)
@@ -325,11 +325,15 @@ def composition(res, filtered):
 
 
 @callback(Output("selected", "data", allow_duplicate=True), Input("cl-comp", "clickData"),
-          State("cluster-result", "data"), State("filtered-ids", "data"), prevent_initial_call=True)
-def composition_select(click, res, filtered):
+          State("cl-comp", "figure"), State("cluster-result", "data"), State("filtered-ids", "data"),
+          prevent_initial_call=True)
+def composition_select(click, figure, res, filtered):
     if not res or not click or not click.get("points"):
         return no_update
-    cluster, subtype = click["points"][0]["customdata"][:2]
+    custom = clicked_customdata(click, figure)
+    if not custom:
+        return no_update
+    cluster, subtype = custom[:2]
     clusters = _cluster_series(res, filtered)
     ids = clusters.index[clusters == cluster]
     if subtype != "all":

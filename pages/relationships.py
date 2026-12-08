@@ -16,7 +16,7 @@ from dash import Input, Output, State, callback, dcc, html, no_update
 
 from src import data, figures
 from src.data import categorical_columns, load_data, make_selection, visible_selection
-from src.layout import card, graph, labelled
+from src.layout import card, clicked_customdata, graph, labelled
 
 dash.register_page(__name__, path="/relationships", name="Relationships & genomics",
                    title="Relationships & genomics · METABRIC Explorer", order=1)
@@ -125,11 +125,14 @@ def matrix(filtered, mode, x, y):
 
 
 @callback(Output("rel-x", "value", allow_duplicate=True), Output("rel-y", "value", allow_duplicate=True),
-          Input("rel-matrix", "clickData"), prevent_initial_call=True)
-def matrix_click(click):
+          Input("rel-matrix", "clickData"), State("rel-matrix", "figure"), prevent_initial_call=True)
+def matrix_click(click, figure):
     if not click or not click.get("points"):
         return no_update, no_update
-    row, col = click["points"][0]["customdata"]
+    custom = clicked_customdata(click, figure)
+    if not custom:
+        return no_update, no_update
+    row, col = custom
     return f"clin:{col}", f"clin:{row}"
 
 
@@ -148,8 +151,8 @@ def pair(filtered, selected, x, y, colour):
 @callback(Output("selected", "data", allow_duplicate=True),
           Input("rel-pair", "clickData"), Input("rel-pair", "selectedData"),
           State("rel-x", "value"), State("rel-y", "value"), State("filtered-ids", "data"),
-          prevent_initial_call=True)
-def pair_select(click, box, x, y, filtered):
+          State("rel-pair", "figure"), prevent_initial_call=True)
+def pair_select(click, box, x, y, filtered, figure):
     trigger = dash.ctx.triggered_id and dash.ctx.triggered[0]["prop_id"].split(".")[1]
     ids = pd.Index(filtered or [])
     kind = figures.pair_kind(x, y)
@@ -162,7 +165,10 @@ def pair_select(click, box, x, y, filtered):
         return no_update
     point = click["points"][0]
     if kind == "crosstab":
-        xcat, ycat = point["customdata"][:2]
+        custom = clicked_customdata(click, figure)
+        if not custom:
+            return no_update
+        xcat, ycat = custom[:2]
         xs, ys = data.values(x, ids), data.values(y, ids)
         chosen = ids[(xs == xcat).to_numpy() & (ys == ycat).to_numpy()]
         return make_selection(chosen, f"{data.describe(y).short} = {ycat} and {data.describe(x).short} = {xcat} (Relationships)")
@@ -206,11 +212,13 @@ def mutations(filtered, selected, mode, n, res):
 
 @callback(Output("selected", "data", allow_duplicate=True), Input("rel-mut", "clickData"),
           State("rel-mut-mode", "value"), State("filtered-ids", "data"), State("cluster-result", "data"),
-          prevent_initial_call=True)
-def mutation_select(click, mode, filtered, res):
+          State("rel-mut", "figure"), prevent_initial_call=True)
+def mutation_select(click, mode, filtered, res, figure):
     if not click or not click.get("points"):
         return no_update
-    custom = click["points"][0]["customdata"]
+    custom = clicked_customdata(click, figure)
+    if not custom:
+        return no_update
     gene = custom[0]
     d = load_data()
     ids = pd.Index(filtered or [])
@@ -249,11 +257,11 @@ def heatmap(filtered, selected, mode, n, res):
 
 
 @callback(Output("rel-x", "value", allow_duplicate=True), Output("rel-y", "value", allow_duplicate=True),
-          Input("rel-heat", "clickData"), prevent_initial_call=True)
-def heatmap_click(click):
+          Input("rel-heat", "clickData"), State("rel-heat", "figure"), prevent_initial_call=True)
+def heatmap_click(click, figure):
     if not click or not click.get("points"):
         return no_update, no_update
-    custom = click["points"][0].get("customdata")
+    custom = clicked_customdata(click, figure)
     if not custom:          # click on the dendrogram
         return no_update, no_update
     return f"gene:{custom[0]}", "clin:pam50_subtype"

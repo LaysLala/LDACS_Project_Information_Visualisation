@@ -388,6 +388,23 @@ Renamed to avoid clashes: the cached versions in the Clusters page are `analysis
 *Why not 3 files?* Merging `layout.py` into `app.py` would force the pages to import `app.py`, which re-runs it and
 creates a second Dash app. Four layers is the smallest clean split.
 
+### Heatmap clicks fixed (2026-12-08)
+
+**Bug.** Clicking a heatmap cell did nothing: the server raised `KeyError: 'customdata'` (HTTP 500). It affected the
+association matrix, the pair-view cross-table, the mutation heatmap (by subtype or cluster), the gene heatmap, and
+Clusters vs molecular subtypes.
+
+**Cause.** In Dash's own code, `dcc.Graph` copies `customdata` into `clickData` only when the point has a single index
+(`pointNumber` is a number: bars, boxes, scatter points). A heatmap cell has a pair `[row, column]`, so its `customdata`
+is silently dropped. The cell's `x` and `y` are still sent.
+
+**Fix.** `clicked_customdata(click, figure)` in `src/layout.py` returns the point's `customdata` when present. Otherwise
+it reads it back from the figure, at the clicked cell's `x` and `y`. The five callbacks take `State(<graph>, "figure")`
+and call it. The gene heatmap's `y` positions are sent as a plain list (`ypos.tolist()`), so they can be searched.
+
+**Checked** in headless Chrome: all five heatmaps (and both columns of the composition chart) react to a click, with no
+server or browser errors.
+
 ---
 
 ## 3. Course mapping

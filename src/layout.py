@@ -60,6 +60,20 @@ def labelled(text: str, control, class_name: str = "control") -> html.Label:
     return html.Label([html.Span(text, className="control-label"), control], className=class_name)
 
 
+# fix for clicks not filering
+def clicked_customdata(click, figure):
+    """customdata of the clicked point. dcc.Graph leaves it out of heatmap clicks, so for a
+    heatmap it is read back from the figure, at the clicked cell's x and y"""
+    point = click["points"][0]
+    if "customdata" in point:  # bars, boxes, scatter: already there
+        return point["customdata"]
+    trace = figure["data"][point["curveNumber"]]
+    try:
+        return trace["customdata"][list(trace["y"]).index(point["y"])][list(trace["x"]).index(point["x"])]
+    except (KeyError, ValueError, IndexError):   # a click on the dendrogram lines
+        return None
+
+
 # Header
 def header() -> html.Header:
     nav = [dcc.Link(text, href=path, id=f"nav-{i}", className="nav-link") for i, (path, text) in enumerate(PAGES)]
@@ -77,9 +91,7 @@ def header() -> html.Header:
     ], className="header")
 
 
-# --------------------------------------------------------------------------- #
 # Sidebar (global filters)
-# --------------------------------------------------------------------------- #
 def _segmented(control_id: str, options: list[tuple[str, str]], value: str) -> dcc.RadioItems:
     return dcc.RadioItems(
         id=control_id, value=value, inline=True, className="segmented",
@@ -203,13 +215,13 @@ def help_panel() -> html.Div:
     ], id="help-panel", className="modal-backdrop", style={"display": "none"})
 
 
-# 2. App-wide callbacks (registered when this module is imported)
+# 2. Callbacks (registered when this module is imported)
 FILTER_IDS = list(CHECKLIST_FILTERS) + list(RECEPTOR_FILTERS) + list(TREATMENT_FILTERS) + ["f-age"]
 FILTER_INPUTS = [Input(cid, "value") for cid in FILTER_IDS]
 
 
 @callback(Output("filtered-ids", "data"), *FILTER_INPUTS, Input("manual-filter", "data"))
-def update_filtered(*args):
+def update_filtered(*args): # * is utilized to avoid things such as (stage, grade, vital, er, pr, her2, chemo, hormone, radio, age, manual)
     *values, manual = args
     filters = dict(zip(FILTER_IDS, values))
     return [int(i) for i in apply_filters(filters, manual)]
