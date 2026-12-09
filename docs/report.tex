@@ -7,7 +7,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
 \usepackage{microtype}
-\usepackage[a4paper,margin=1.4cm,columnsep=0.6cm]{geometry}
+\usepackage[a4paper,margin=1.3cm,columnsep=0.6cm]{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{tabularx}
@@ -17,13 +17,14 @@
 \usepackage{enumitem}
 \usepackage{titlesec}
 \usepackage{stfloats}
+\usepackage{tikz}
 \usepackage[hidelinks]{hyperref}
 
 \titlespacing*{\section}{0pt}{8pt plus 2pt minus 2pt}{4pt plus 1pt}
 \titlespacing*{\subsection}{0pt}{6pt plus 2pt minus 2pt}{3pt plus 1pt}
 \titleformat*{\section}{\large\bfseries}
 \titleformat*{\subsection}{\normalsize\bfseries}
-\setlength{\parskip}{2pt}
+\setlength{\parskip}{0.5pt}
 \setlist{nosep,leftmargin=*}
 \setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
 \setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
@@ -32,7 +33,11 @@
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \newcommand{\tablefont}{\footnotesize}
 \newcommand{\code}[1]{\texttt{\small #1}}
-\newcommand{\badge}[1]{\textcircled{\scriptsize #1}}
+% numbered circle, the same as the pink numbers drawn on the figures
+\DeclareRobustCommand{\badge}[1]{\smash{\tikz[baseline=(c.base)]\node[circle,draw,inner sep=0.3pt,
+  minimum size=1.1em,font=\scriptsize\sffamily](c){#1};}}
+% a number of a given figure, e.g. \fb{fig:overview}{12} gives "Fig. 1 (12)"
+\newcommand{\fb}[2]{Fig.~\ref{#1}\,\badge{#2}}
 
 \title{\vspace{-1.2cm}\textbf{METABRIC Explorer}\\[2pt]
        \large An interactive dashboard to explore the molecular subtypes of breast cancer}
@@ -48,16 +53,15 @@
 % ===========================================================================
 Breast cancer is the most common cancer in women, and two patients with the same tumour stage can have very
 different outcomes. The reason is that ``breast cancer'' is not one disease: tumours differ in which genes are
-active and which genes are mutated. We built \emph{METABRIC Explorer}, a dashboard aimed at a researcher
-who wants to understand how the molecular subtypes of breast cancer relate to clinical features, mutations and
-survival. The user compares \emph{groups} of patients. The tool is not meant to decide the treatment of one
-patient.
+active and which genes are mutated. We built \emph{METABRIC Explorer}, a dashboard aimed at a researcher who wants
+to understand how the molecular subtypes of breast cancer relate to clinical features, mutations and survival. The
+user compares \emph{groups} of patients. The tool is not meant to decide the treatment of one patient.
 
 % ===========================================================================
 \section{The chosen data}\label{sec:data}
 % ===========================================================================
-We chose the METABRIC data~\cite{curtis2012,kaggle}, with 1,904 breast tumours from tumour banks in
-the UK and Canada.
+We chose the METABRIC data \cite{curtis,alharbi}, with 1,904 breast tumours from tumour banks in the UK and
+Canada.
 
 \subsection{The file's shape}
 In the METABRIC data file, we can see three different blocks of data (Table~\ref{tab:blocks}). First, a clinical
@@ -86,22 +90,21 @@ dashboard, the genes feed dimensionality reduction and clustering, and the mutat
 of patients.
 
 Each mRNA value is a \emph{z-score}: the expression of one gene in one patient, standardised over the whole cohort
-(every gene has mean 0 and standard deviation 1). A value of $+1$ means ``one standard deviation above this gene's
+(every gene has mean 0 and standard deviation 1). A value of +1 means ``one standard deviation above this gene's
 average'', so all genes are on the same scale and no further rescaling is needed.
 
 The key clinical column is the \emph{molecular subtype}. PAM50 is a 50-gene test that sorts breast tumours into
-five intrinsic subtypes~\cite{parker2009}: Luminal~A and Luminal~B (hormone-receptor positive, Luminal~B more
+five intrinsic subtypes \cite{parker}: Luminal~A and Luminal~B (hormone-receptor positive, Luminal~B more
 proliferative), HER2-enriched, Basal-like (mostly triple-negative, the most aggressive) and Normal-like. In
-METABRIC this column also contains a sixth group, claudin-low, which comes from a separate
-classifier. We therefore label the variable ``Molecular subtype (PAM50 + claudin-low)''. Six
-patients are not classified (NC).
+METABRIC this column also contains a sixth group, claudin-low, which comes from a separate classifier. We therefore
+label the variable ``Molecular subtype (PAM50 + claudin-low)''. Six patients are not classified (NC).
 
 % ===========================================================================
 \section{Data cleaning and preparation}\label{sec:cleaning}
 % ===========================================================================
-We had to ``clean'' the data in order to put in the dashboard data that can really be evaluated, without
-any problems of missing values or mismatches. For the missing values, we decided not to impute them:
-missing categories become an explicit ``Unknown'' category and missing numbers are left out chart by chart
+We had to ``clean'' the data in order to put in the dashboard data that can really be evaluated, without any
+problems of missing values or mismatches. For the missing values, we decided not to impute them: missing
+categories become an explicit ``Unknown'' category and missing numbers are left out chart by chart
 (Table~\ref{tab:missing}). In this perspective, only the 45 missing mutation counts are set to 0, because they
 are exactly the patients without any mutated gene. If we had decided to erase all the patients with a missing
 value, the dataset would have become too short for a real analysis (only 1,092 of the 1,904 patients would
@@ -127,10 +130,10 @@ Cause of death & 1 patient & ``Unknown'' cause \\
 The first decision is the split into the three blocks of Section~\ref{sec:data}, named \code{clinical},
 \code{mrna} and \code{mutations}, which share the index \code{patient\_id}.
 
-The second decision was about the mutation columns, which hold text. If we had chosen one-hot encoding to
-treat these columns, it would have created 7,757 columns. However, these new columns would be almost empty, or
-used by only one or two patients, which may drown the signal. Consequently, our final decision was one
-column per gene, with 1~=~mutated and 0~=~not mutated, which gives just 173 columns.
+The second decision was about the mutation columns, which hold text. If we had chosen one-hot encoding to treat
+these columns, it would have created 7,757 columns. However, these new columns would be almost empty, or used by
+only one or two patients, which may drown the signal. Consequently, our final decision was one column per gene,
+with 1~=~mutated and 0~=~not mutated, which gives just 173 columns.
 
 The third decision was about encoding fixes and a fixed category order: ordinal variables keep their natural order
 (grade~1 is the lowest, and the higher grades go up the risk scale), and the subtypes always appear in the same
@@ -151,7 +154,7 @@ status at that month is known (still followed, or already dead) and plot the sha
 5 years: at that point the status of 92\% of the patients is known for disease-specific survival (97\% for overall
 survival). At longer horizons the patients recruited late, still alive but not yet followed that long, drop out
 while the early deaths stay, so the share falls too fast (22\% at 20 years, against 57\% with the standard
-Kaplan--Meier estimator~\cite{kaplan1958}, which is outside the course). Finally, disease-specific survival is the
+Kaplan--Meier estimator \cite{kaplan}, which is outside the course). Finally, disease-specific survival is the
 default, because a quarter of the patients (480) died of other causes.
 
 % ===========================================================================
@@ -159,10 +162,13 @@ default, because a quarter of the patients (480) died of other causes.
 % ===========================================================================
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.9\textwidth]{figures/fig_overview.png}
+\includegraphics[width=0.92\textwidth]{figures/fig_overview.png}
 \caption{The Overview page and the frame shared by all pages: \badge{1} page tabs, \badge{2} patient counter,
-\badge{3} reset, \badge{4} help, \badge{5} filter sidebar, \badge{6} KPI tiles. On each card: \badge{7} title,
-\badge{8} help button, \badge{9} controls and \badge{10} note line with the key numbers.}
+\badge{3} reset, \badge{4} help, \badge{5} filter sidebar, \badge{6} KPI tiles. On each card (here the survival
+card): \badge{7} title, \badge{8} help button, \badge{9} controls and \badge{10} note line with the key numbers.
+The other cards of the page: \badge{11} number of patients per molecular subtype, \badge{12} histogram of a
+numeric variable (here the age of the patients at diagnosis, with its mean and median) and \badge{13} categorical
+breakdown in 100\% stacked bars (here ER, PR and HER2 status).}
 \label{fig:overview}
 \end{figure*}
 
@@ -171,33 +177,34 @@ The dashboard has three pages that go from simple to advanced: \emph{Overview} (
 they survive), \emph{Relationships \& genomics} (how variables, mutations and genes are linked) and
 \emph{Clusters \& projections} (structure in the gene expression). A sticky header (Fig.~\ref{fig:overview})
 holds: the page tabs \badge{1}, a patient counter \badge{2}, a reset button \badge{3} and a help panel \badge{4}
-that opens by itself on the first visit. Furthermore, the filter sidebar \badge{5} is the same on every page. In
-this perspective, each page is a 12-column grid of cards in two rows, so it fits about one screen and the effect of
-a filter or a selection is visible without scrolling. Every chart sits in the same card, built by one function: a
-title \badge{7}, a help button that explains how to read the chart and how to interact with it \badge{8}, the
-controls next to the chart they change \badge{9}, and a note line that writes out the key statistic \badge{10}.
+that opens by itself on the first visit. Furthermore, the filter sidebar (\fb{fig:overview}{5}) is the same on
+every page. In this perspective, each page is a 12-column grid of cards in two rows, so it fits about one screen
+and the effect of a filter or a selection is visible without scrolling. Every chart sits in the same card, built by
+one function (Fig.~\ref{fig:overview}): a title \badge{7}, a help button that explains how to read the chart and how
+to interact with it \badge{8}, the controls next to the chart they change \badge{9}, and a note line that writes
+out the key statistic \badge{10}.
 
 \subsection{Filters}
-The sidebar removes patients from every view on every page. Each control fits its variable: a checklist for the
-molecular subtype, a three-way switch (All / + / $-$) for ER, PR and HER2, a range slider for the age, chips for
-stage, grade and vital status (``Unknown'' included), and small dropdowns for the treatments. Within one control
-the values are combined with OR, and different controls with AND. The subtype checklist is a \emph{scented
-widget}~\cite{munzner2014}: next to each subtype, a number says how many patients it would add under the other filters. For example,
-with ER~=~$-$ the user sees, before clicking, that Luminal~B is empty, which makes sense since luminal tumours are
-ER-positive (Fig.~\ref{fig:filters}, panel~A).
+The sidebar (\fb{fig:overview}{5}) removes patients from every view on every page. Each control fits its variable:
+a checklist for the molecular subtype, a three-way switch (All / + / $-$) for ER, PR and HER2, a range slider for
+the age, chips for stage, grade and vital status (``Unknown'' included), and small dropdowns for the treatments.
+Within one control the values are combined with OR, and different controls with AND. The subtype checklist is a
+\emph{scented widget} \cite{munzner}: next to each subtype, a number says how many patients it would add under the
+other filters. For example, with ER~=~$-$ the user sees, before clicking, that Luminal~B is empty, which makes
+sense since luminal tumours are ER-positive (Fig.~\ref{fig:filters}, panel~A, \badge{1} and \badge{2}).
 
 \subsection{Colours and visual identity}
 All colour rules are defined once in \code{figures.py} and the CSS uses the same values.
 \begin{itemize}
 \item \textbf{One colour = one meaning, everywhere}: a subtype has the same colour on every page and in the
-sidebar. The subtypes use the colour-blind-safe Okabe--Ito palette, with meaning: both luminal
-subtypes are blue, and Basal-like (the most aggressive) is the warmest.
-\item Clusters use a \textbf{separate palette} and are always labelled C1, C2,~\ldots{} in legends and tables, so
-a cluster is not read as a subtype.
+sidebar. The subtypes use the colour-blind-safe Okabe--Ito palette, with meaning: both luminal subtypes are blue,
+and Basal-like (the most aggressive) is the warmest.
+\item Clusters use a \textbf{separate palette} and are always labelled C1, C2, \ldots\ in legends and tables, so a
+cluster is not read as a subtype.
 \item \textbf{Diverging} blue--grey--red scales for values centred on 0 (z-scores, correlations), clipped at
 $\pm 3$ so that a few extreme z-scores (up to 20) do not wash out the rest. \textbf{Sequential} single-hue scales
-for values from 0 up (counts, percentages, mutual information). Therefore, as shown in
-class~\cite{munzner2014}, a rainbow is not the best option for a gradient or to signal a sequential measure.
+for values from 0 up (counts, percentages, mutual information). Therefore, as we learned in class \cite{munzner},
+a rainbow is not the best option for a gradient or to signal a sequential measure.
 \item Selected patients keep their colour and the others turn light grey. ``Unknown'' is always grey.
 Consequently, colour is never the only cue: legends, labels and tooltips (the small boxes that appear when the
 mouse passes over a mark) are always present.
@@ -228,8 +235,8 @@ Choosing $k$ & three small line charts & elbow and peak on the same $x$ \\
 \end{table}
 
 \subsection{Questions targeted by the dashboard}
-From the exploratory analysis we derived seven questions that a researcher asks, and each one became a
-feature (Table~\ref{tab:questions}). The rest of the report shows where each question is answered.
+From the exploratory analysis we derived seven questions that a researcher asks, and each one became a feature
+(Table~\ref{tab:questions}). The rest of the report shows where each question is answered.
 
 \begin{table}[!htb]
 \centering\tablefont
@@ -254,18 +261,20 @@ Q7 & Are there outliers or artefacts? & lasso $\rightarrow$ patient table $\righ
 % ===========================================================================
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig_flow.png}
-\caption{How the views are linked. Filters, selections and \emph{Keep only / Exclude} each update a shared store
-of patient identifiers. Every chart on every page listens to these stores.}
+\includegraphics[width=0.78\textwidth]{figures/fig_flow.png}
+\caption{How the views are linked. Each row starts with a user action: \badge{1} change a sidebar filter (blue
+row), \badge{2} click, drag or lasso inside a chart (orange row) and \badge{3} \emph{Keep only / Exclude} in the
+blue selection bar (green row). Each action updates a shared store of patient identifiers, and every chart on every
+page listens to these stores.}
 \label{fig:flow}
 \end{figure*}
 
-The dashboard separates two mechanisms (Fig.~\ref{fig:flow}): \emph{filtering} (sidebar) removes patients from
-every view, and \emph{selecting} (click, drag or lasso inside a chart) highlights a group of patients in every
-view, while the others stay as grey context or as a ``rest'' group. Both are stored app-wide as lists of patient
-identifiers (Dash stores~\cite{software}), so every chart listens to the same state and no chart needs to know about the others.
-A selection survives page changes. When a filter hides some selected patients, the blue selection bar says how
-many are hidden.
+The dashboard separates two mechanisms (Fig.~\ref{fig:flow}): \emph{filtering} \badge{1} (sidebar) removes
+patients from every view, and \emph{selecting} \badge{2} (click, drag or lasso inside a chart) highlights a group of
+patients in every view, while the others stay as grey context or as a ``rest'' group. Both are stored app-wide as
+lists of patient identifiers (Dash stores \cite{software}), so every chart listens to the same state and no chart
+needs to know about the others. A selection survives page changes. When a filter hides some selected patients, the
+blue selection bar says how many are hidden.
 
 \subsection{Selections in detail}
 Eight gestures create a selection (Table~\ref{tab:gestures}), which is called linked brushing. Each chart then
@@ -297,27 +306,30 @@ Clusters & click a composition cell & a cluster or a subtype in it \\
 
 \subsection{Keep only / Exclude}
 A selection only highlights patients. When the user wants to study only these patients, or to remove them, the
-blue selection bar offers two buttons, \emph{Keep only these} and \emph{Exclude these}, which turn the selection
-into a filter. The dashboard does it in two different ways, depending on how the selection was made.
-Fig.~\ref{fig:filters} shows the sidebar in three situations:
+blue selection bar offers two buttons, \emph{Keep only these} and \emph{Exclude these} (\fb{fig:flow}{3}), which
+turn the selection into a filter. The dashboard does it in two different ways, depending on how the selection was
+made. Fig.~\ref{fig:filters} shows the sidebar in three situations:
 \begin{itemize}
-\item \textbf{Panel A}, a normal filter, for comparison: the user chose ER~=~$-$ in the sidebar, and the counts
-next to each subtype are updated.
+\item \textbf{Panel A}, a normal filter, for comparison: the user chose ER~=~$-$ in the sidebar \badge{1}, and the
+counts next to each subtype are updated \badge{2}.
 \item \textbf{Panel B}, a selection that a sidebar control can describe: the user clicked the Basal bar
 (subtype~=~Basal) and then \emph{Keep only}. The dashboard simply changes the subtype control, so only ``Basal''
-stays checked. The filter is visible like any other, and the user can undo it by checking the other boxes again.
+stays checked \badge{3}. The filter is visible like any other, and the user can undo it by checking the other
+boxes again.
 \item \textbf{Panel C}, a selection that no control can describe: the user drew a lasso around 18 points in the
-projection and then \emph{Keep only}. The dashboard keeps the list of these 18 patients, and the sidebar footer
-says ``Keeping only 18 previously selected patients'', so the user still sees that a filter is active.
-\emph{Clear all filters} removes it.
+projection and then \emph{Keep only}. The dashboard keeps the list of these 18 patients \badge{4}, and the sidebar
+footer says ``Keeping only 18 previously selected patients'' \badge{5}, so the user still sees that a filter is
+active. \emph{Clear all filters} removes it.
 \end{itemize}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.68\textwidth]{figures/fig_filters.png}
-\caption{The filter sidebar in three situations. A: a normal filter (ER~=~$-$), the subtype counts are updated
-(scented widget). B: \emph{Keep only} after clicking the Basal bar changes the subtype control itself. C:
-\emph{Keep only} after a lasso of 18 patients keeps a list, stated in the sidebar footer.}
+\includegraphics[width=0.6\textwidth]{figures/fig_filters.png}
+\caption{The filter sidebar in three situations. A: a normal filter, \badge{1} ER set to $-$ and \badge{2} the
+subtype counts are updated (scented widget, Luminal~B is 0). B: \emph{Keep only} after clicking the Basal bar
+changes the subtype control itself, \badge{3} only Basal stays checked. C: \emph{Keep only} after a lasso of 18
+patients keeps a list, \badge{4} the counts now refer to these 18 patients and \badge{5} the sidebar footer states
+the hidden filter.}
 \label{fig:filters}
 \end{figure*}
 
@@ -325,119 +337,123 @@ says ``Keeping only 18 previously selected patients'', so the user still sees th
 \section{User guide: the three pages}\label{sec:pages}
 % ===========================================================================
 \subsection{Overview}
-The Overview page (Fig.~\ref{fig:overview}) answers Q1 and Q3. Five KPI tiles summarise the filtered patients
-(number, median age, share alive at five years, share who died of breast cancer, median follow-up). In this
-context, when patients are selected, the same values are also given for the selection. Furthermore, a horizontal
-bar chart gives the number of patients per molecular subtype in the fixed subtype colours. Consequently, clicking
-a bar selects that subtype. The survival chart shows, for each month of the first five years, the share of
-patients alive among those with a known status, split by any categorical variable with two to eight categories,
-by the current selection or by the clusters computed on the Clusters page, for disease-specific or overall
-survival. For instance, ER-negative patients have 64\% five-year disease-specific survival against 87\% for
-ER-positive patients, with most deaths in the first three years. The tooltip of each line gives the underlying fraction, e.g.\ ``263 alive of 414 patients with a known status'' for
-the ER-negative patients at 60 months. The
-distribution card shows any numeric variable as a histogram or as box plots
-per subtype, with the mean and the median drawn on the plot and written in a summary line. Dragging a range
-selects the patients in it. 
+The Overview page (Fig.~\ref{fig:overview}) answers Q1 and Q3. Five KPI tiles (\fb{fig:overview}{6}) summarise the
+filtered patients (number, median age, share alive at five years, share who died of breast cancer, median
+follow-up). In this context, when patients are selected, the same values are also given for the selection.
+Furthermore, a horizontal bar chart (\fb{fig:overview}{11}) gives the number of patients per molecular subtype in
+the fixed subtype colours. Consequently, clicking a bar selects that subtype. The survival chart
+(Fig.~\ref{fig:overview}, \badge{7}--\badge{10}) shows, for each month of the first five years, the share of
+patients alive among those with a known status, split by any categorical variable with two to eight categories, by
+the current selection or by the clusters computed on the Clusters page, for disease-specific or overall survival.
+For instance, ER-negative patients have 64\% five-year disease-specific survival against 87\% for ER-positive
+patients, with most deaths in the first three years. The tooltip of each line gives the underlying fraction, e.g.\
+``263 alive of 414 patients with a known status'' for the ER-negative patients at 60 months. The distribution card
+(\fb{fig:overview}{12}) shows any numeric variable as a histogram or as box plots per subtype, with the mean and
+the median drawn on the plot and written in a summary line. Dragging a range selects the patients in it.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.72\textwidth]{figures/fig_relationships.png}
-\caption{The Relationships \& genomics page: \badge{1} association matrix, \badge{2} pair view, \badge{3}
-mutation frequency, \badge{4} expression heatmap with the gene dendrogram.}
+\caption{The Relationships \& genomics page: \badge{1} association matrix (the clicked cell is framed in black),
+\badge{2} pair view of that cell (integrative cluster $\times$ subtype), \badge{3} mutation frequency of the 8 most
+mutated genes, \badge{4} expression heatmap by subtype with the gene dendrogram.}
 \label{fig:rel}
 \end{figure*}
 
 \subsection{Relationships \& genomics}
-This page (Fig.~\ref{fig:rel}) answers Q2 and Q4. An association matrix \badge{1} shows how the clinical
-variables are linked. For the nine main categorical variables it uses the normalised mutual
-information (0~=~independent, 1~=~one variable determines the other, ``Unknown'' excluded), which allows pairs with different
+This page (Fig.~\ref{fig:rel}) answers Q2 and Q4. An association matrix (\fb{fig:rel}{1}) shows how the clinical
+variables are linked. For the nine main categorical variables it uses the normalised mutual information
+(0~=~independent, 1~=~one variable determines the other, ``Unknown'' excluded), which allows pairs with different
 numbers of categories to be compared on one scale. For the six numeric variables it uses Spearman's rank
 correlation, chosen over Pearson because tumour size and lymph nodes are strongly skewed. The strongest links are
 between the two expression-based classifiers (0.38) and with ER status, while vital status shares almost no
 information with any single variable ($\leq 0.03$).
 
-Clicking a cell opens that pair in the pair view \badge{2}, which accepts any of the 688 variables (26 clinical,
-489 gene expressions, 173 mutation statuses) and adapts the chart to their types: a row-percentage cross-table for
-two categorical variables (69\% of Basal-like tumours fall in integrative cluster 10), a scatter plot for two
-numeric variables, and box plots otherwise (ERBB2 expression has a median of 2.22 in HER2-positive patients
-against $-0.26$ in HER2-negative ones, so the gene data agree with the clinical label).
+Clicking a cell opens that pair in the pair view (\fb{fig:rel}{2}), which accepts any of the 688 variables (26
+clinical, 489 gene expressions, 173 mutation statuses) and adapts the chart to their types: a row-percentage
+cross-table for two categorical variables (69\% of Basal-like tumours fall in integrative cluster 10), a scatter
+plot for two numeric variables, and box plots otherwise (ERBB2 expression has a median of 2.22 in HER2-positive
+patients against $-0.26$ in HER2-negative ones, so the gene data agree with the clinical label).
 
-The mutation chart \badge{3} compares the most frequently mutated genes between the selection and the rest, or
-across subtypes or clusters: \emph{TP53} is mutated in 88\% of Basal-like but 12\% of Luminal~A tumours, and
-\emph{PIK3CA} in 57\% of Luminal~A. Finally, the expression heatmap \badge{4} shows the mean expression per group of
-the genes with the largest between-group share of variation ($B/T$, the between-group variation of lecture~06
-applied gene by gene). Its rows are ordered by Ward hierarchical clustering, which reveals a proliferation block
-(\emph{AURKA}, \emph{CDK1}, \emph{CCNE1}) high in Basal-like tumours and a luminal block (\emph{GATA3},
-\emph{BCL2}, \emph{MAPT}) high in Luminal~A and~B. Clicking a gene opens it in the pair view.
+The mutation chart (\fb{fig:rel}{3}) compares the most frequently mutated genes between the selection and the rest,
+or across subtypes or clusters: \emph{TP53} is mutated in 88\% of Basal-like but 12\% of Luminal~A tumours, and
+\emph{PIK3CA} in 57\% of Luminal~A. Finally, the expression heatmap (\fb{fig:rel}{4}) shows the mean expression per
+group of the genes with the largest between-group share of variation ($B/T$, the between-group variation of
+lecture~06 applied gene by gene). Its rows are ordered by Ward hierarchical clustering, which reveals a
+proliferation block (\emph{AURKA}, \emph{CDK1}, \emph{CCNE1}) high in Basal-like tumours and a luminal block
+(\emph{GATA3}, \emph{BCL2}, \emph{MAPT}) high in Luminal~A and~B. Clicking a gene opens it in the pair view.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.72\textwidth]{figures/fig_clusters.png}
 \caption{The Clusters \& projections page after a Run (PCA + K-means, $k=4$): \badge{1} settings, \badge{2}
-projection, \badge{3} diagnostics (choosing $k$), \badge{4} clusters vs subtypes, \badge{5} survival per cluster.}
+projection coloured by cluster, \badge{3} diagnostics for choosing $k$ ($W$, $B$ and Calinski--Harabasz),
+\badge{4} share of each subtype inside each cluster with the purity, \badge{5} survival per cluster.}
 \label{fig:clu}
 \end{figure*}
 
 \subsection{Clusters \& projections}
-This page (Fig.~\ref{fig:clu}) answers Q5 and Q6, and helps with Q7. The settings card \badge{1} chooses a 2-D
-projection (PCA, t-SNE with its perplexity, or UMAP with its number of neighbours and minimum distance) and a
+This page (Fig.~\ref{fig:clu}) answers Q5 and Q6, and helps with Q7. The settings card (\fb{fig:clu}{1}) chooses a
+2-D projection (PCA, t-SNE with its perplexity, or UMAP with its number of neighbours and minimum distance) and a
 clustering algorithm (K-means with $k$, hierarchical with $k$ and the linkage, or DBSCAN with $\varepsilon$ and
 \code{min\_samples}). Nothing heavy runs until the user presses \emph{Run}, on the patients kept by the filters.
-A status line then reports the result and the computing time. The projection \badge{2} is coloured by cluster or
-by any of the 688 variables, and a lasso or box shares a selection with every page. The diagnostics card \badge{3}
-has three tabs: \emph{Choose $k$} (W, B and the Calinski--Harabasz index for $k=2\ldots8$, or the $k$-distance
-curve for DBSCAN), \emph{Quality} (the $R_{NX}$ curve of the projection) and \emph{Dendrogram} (with the cut, and
-clickable branches). The composition table \badge{4} gives the share of each subtype inside each cluster with the
-purity, and the last card \badge{5} the survival per cluster. The last result is stored app-wide, so the other
-pages offer ``by cluster'' options.
+A status line then reports the result and the computing time. The projection (\fb{fig:clu}{2}) is coloured by
+cluster or by any of the 688 variables, and a lasso or box shares a selection with every page. The diagnostics card
+(\fb{fig:clu}{3}) has three tabs: \emph{Choose $k$} (W, B and the Calinski--Harabasz index for $k=2\ldots8$, or the
+$k$-distance curve for DBSCAN), \emph{Quality} (the $R_{NX}$ curve of the projection) and \emph{Dendrogram} (with
+the cut, and clickable branches). The composition table (\fb{fig:clu}{4}) gives the share of each subtype inside
+each cluster with the purity, and the last card (\fb{fig:clu}{5}) the survival per cluster. The last result is
+stored app-wide, so the other pages offer ``by cluster'' options.
 
 % ===========================================================================
 \section{Algorithms}\label{sec:algorithms}
 % ===========================================================================
 All algorithms run on the 489 expression z-scores of the filtered patients, which are complete and already on the
 same scale, so no imputation or rescaling is needed. Clinical variables are only used to colour and to judge the
-results. The implementations come from scikit-learn, SciPy and
-umap-learn~\cite{software}, with a fixed random seed so that a setting always gives the same picture.
+results. The implementations come from scikit-learn, SciPy and umap-learn \cite{software}, with a fixed random seed
+so that a setting always gives the same picture.
 
 \subsection{Dimensionality reduction}
 \textbf{PCA} (linear) projects the patients on the two directions of largest variance, and the axes show the share
-of variance they explain (8.0\% and 6.7\%). The variance is spread over many components (33 are needed for half of
-it, with no clear elbow), so a 2-D view can only show part of the structure. \textbf{t-SNE}~\cite{tsne} (non-linear) turns
-distances into neighbourhood probabilities and places the points so that close patients stay close. Its
-\emph{perplexity} (5--50) sets the effective number of neighbours. \textbf{UMAP}~\cite{software} builds a graph of
-each patient's nearest neighbours and lays it out in 2-D. The \emph{number of neighbours} (5--100) balances local
-and global structure, and the \emph{minimum distance} (0--0.9) sets how tightly points are packed. We keep both
-non-linear methods because they complement each other: t-SNE keeps small neighbourhoods best (see below), while
-UMAP is faster and keeps more of the global layout. The defaults (perplexity 30; 15 neighbours and a minimum
-distance of 0.1) are the standard values of the libraries, and these are exactly the parameters the user can
-change, since they set the balance between local and global structure. Classical MDS (TP5) was not added: with
-Euclidean distances it gives the same configuration as PCA~\cite{course}, so it would be redundant.
+of variance they explain (8.0\% and 6.7\%, \fb{fig:clu}{2}). The variance is spread over many components (33 are
+needed for half of it, with no clear elbow), so a 2-D view can only show part of the structure. \textbf{t-SNE}
+\cite{tsne} (non-linear) turns distances into neighbourhood probabilities and places the points so that close
+patients stay close. Its \emph{perplexity} (5--50) sets the effective number of neighbours. \textbf{UMAP}
+\cite{software} builds a graph of each patient's nearest neighbours and lays it out in 2-D. The \emph{number of
+neighbours} (5--100) balances local and global structure, and the \emph{minimum distance} (0--0.9) sets how tightly
+points are packed. We keep both non-linear methods because they complement each other: t-SNE keeps small
+neighbourhoods best (see below), while UMAP is faster and keeps more of the global layout. The defaults (perplexity
+30; 15 neighbours and a minimum distance of 0.1) are the standard values of the libraries, and these are exactly
+the parameters the user can change, since they set the balance between local and global structure. Classical MDS
+(TP5) was not added: with Euclidean distances it gives the same configuration as PCA \cite{course}, so it would be
+redundant.
 
-To avoid over-interpreting visual clusters, the \emph{Quality} tab shows $R_{NX}(K)$~\cite{lee2009}: the share
-of each patient's
-$K$ nearest neighbours in 489-D that remain among its $K$ nearest neighbours in 2-D, rescaled so that a random
-view scores 0 and a perfect one 1, with its area under the curve (AUC, log-weighted in $K$). On all patients,
-t-SNE keeps small neighbourhoods much better than PCA ($R_{NX}(10)=0.24$ vs $0.05$, AUC 0.30 vs 0.16), while both
-are equal for large neighbourhoods ($R_{NX}(500)=0.34$). In other words, t-SNE is the view for local structure and
-PCA for the global layout. A clustering also helps to choose a projection: colouring a projection by clusters
-computed in 489-D shows whether the view keeps them together. In every view the patients form one continuous cloud,
-from luminal to Basal-like tumours, with one small island of 18 patients (Section~\ref{sec:examples}).
+To avoid over-interpreting visual clusters, the \emph{Quality} tab shows $R_{NX}(K)$ \cite{lee}: the share of each
+patient's $K$ nearest neighbours in 489-D that remain among its $K$ nearest neighbours in 2-D, rescaled so that a
+random view scores 0 and a perfect one 1, with its area under the curve (AUC, log-weighted in $K$). On all
+patients, t-SNE keeps small neighbourhoods much better than PCA ($R_{NX}(10)=0.24$ vs $0.05$, AUC 0.30 vs 0.16),
+while both are equal for large neighbourhoods ($R_{NX}(500)=0.34$). In other words, t-SNE is the view for local
+structure and PCA for the global layout. A clustering also helps to choose a projection: colouring a projection by
+clusters computed in 489-D shows whether the view keeps them together. In every view the patients form one
+continuous cloud, from luminal to Basal-like tumours, with one small island of 18 patients
+(Section~\ref{sec:examples}).
 
 \subsection{Clustering}
-\textbf{K-means}~\cite{course} assigns each patient to the nearest of $k$ centroids and moves each centroid to
-the mean of its patients until nothing changes (10 random starts). To choose $k$, the diagnostics show the
-within-cluster variation $W$ (lower is better), the between-cluster variation $B$ (higher is better) and the
-Calinski--Harabasz index $CH=\frac{B/(k-1)}{W/(n-k)}$. There is no clear elbow in $W$ and $CH$ is highest at $k=2$, a sign of a
-continuum rather than separated groups. The two clusters reproduce the main biological division (normalised mutual
-information with ER status 0.52).
+\textbf{K-means} \cite{course} assigns each patient to the nearest of $k$ centroids and moves each centroid to the
+mean of its patients until nothing changes (10 random starts). To choose $k$, the diagnostics (\fb{fig:clu}{3})
+show the within-cluster variation $W$ (lower is better), the between-cluster variation $B$ (higher is better) and
+the Calinski--Harabasz index $CH=\frac{B/(k-1)}{W/(n-k)}$. There is no clear elbow in $W$ and $CH$ is highest at
+$k=2$, a sign of a continuum rather than separated groups. The two clusters reproduce the main biological division
+(normalised mutual information with ER status 0.52).
 
-\textbf{Hierarchical clustering} merges the two closest clusters step by step and gives the whole tree. We
-used SciPy because it offers centroid linkage and returns the full tree. Five linkages are available
-(Table~\ref{tab:linkage}), and only Ward, which merges the pair that increases $W$ the least (the
-K-means objective, applied step by step), gives balanced clusters, so it is the default. Single and average linkage ``chain'' almost everyone into one cluster, and centroid
-linkage produces 442 inversions (merges drawn lower than the previous one), so its tree cannot be cut cleanly. The
-dashboard warns about it. The dendrogram shows the last 30 merges and the cut, and a click on a branch selects its
-patients, which answers the brief's question on cross-filtering with a hierarchical clustering.
+\textbf{Hierarchical clustering} merges the two closest clusters step by step and gives the whole tree. We used
+SciPy because it offers centroid linkage and returns the full tree. Five linkages are available
+(Table~\ref{tab:linkage}), and only Ward, which merges the pair that increases $W$ the least (the K-means
+objective, applied step by step), gives balanced clusters, so it is the default. Single and average linkage
+``chain'' almost everyone into one cluster, and centroid linkage produces 442 inversions (merges drawn lower than
+the previous one), so its tree cannot be cut cleanly. The dashboard warns about it. The dendrogram shows the last 30
+merges and the cut, and a click on a branch selects its patients, which answers the brief's question on
+cross-filtering with a hierarchical clustering.
 
 \begin{table}[!htb]
 \centering\tablefont
@@ -455,39 +471,40 @@ Centroid & 1,901, 1, 1, 1 & 442 \\
 \end{tabularx}
 \end{table}
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/fig_linked.png}
+\caption{The Basal selection seen on two other pages: \badge{A} mutations, selection (blue) vs rest (grey), and
+\badge{B} the PCA projection, where the rest is grey.}
+\label{fig:linked}
+\end{figure*}
+
 \textbf{DBSCAN} groups points that have at least \code{min\_samples} neighbours within a radius $\varepsilon$ and
 labels the isolated points as noise. $\varepsilon$ is read on the sorted $k$-distance curve (the ``knee''
-heuristic of the practical session~\cite{course}) and set as a percentile of that curve. DBSCAN runs on the 2-D view and not on
-the 489 genes because of the \emph{curse of dimensionality}. In 489 dimensions, the distance between two patients
-adds up hundreds of small differences, one per gene, so all the distances become large and very similar: the
-nearest neighbours of a patient are almost as far away as the other patients. In our data, the distance of every
-patient to its 5th nearest neighbour lies between 18 and 48 (median 23), without any gap. DBSCAN needs dense
-regions separated by empty space, so in 489 dimensions it finds either one big cluster or only noise. In the 2-D
-view, distances are meaningful again and dense regions can appear. The same effect explains the linkage table:
-when all distances are almost equal, single and average linkage keep adding patients to one growing cluster
+heuristic of the practical session \cite{course}) and set as a percentile of that curve. DBSCAN runs on the 2-D
+view and not on the 489 genes because of the \emph{curse of dimensionality}. In 489 dimensions, the distance
+between two patients adds up hundreds of small differences, one per gene, so all the distances become large and
+very similar: the nearest neighbours of a patient are almost as far away as the other patients. In our data, the
+distance of every patient to its 5th nearest neighbour lies between 18 and 48 (median 23), without any gap. DBSCAN
+needs dense regions separated by empty space, so in 489 dimensions it finds either one big cluster or only noise.
+In the 2-D view, distances are meaningful again and dense regions can appear. The same effect explains the linkage
+table: when all distances are almost equal, single and average linkage keep adding patients to one growing cluster
 (chaining), while Ward, which looks at the growth of $W$ rather than at a single distance, still splits the data.
 
 \textbf{Purity} compares a clustering with the PAM50 subtypes: the share of patients whose cluster's most frequent
 subtype is their own. Since purity grows with $k$, it is always shown with the baseline of one cluster for
-everybody (0.36). K-means with $k=4$ reaches 0.46 and Ward 0.49: the clusters are related to the subtypes without
-reproducing them, as expected from a continuum and from a gene panel that does not contain the 50 PAM50 genes.
+everybody (0.36). K-means with $k=4$ reaches 0.46 (\fb{fig:clu}{4}) and Ward 0.49: the clusters are related to the
+subtypes without reproducing them, as expected from a continuum and from a gene panel that does not contain the 50
+PAM50 genes.
 
 % ===========================================================================
 \section{Examples of use}\label{sec:examples}
 % ===========================================================================
-\textbf{One click on a subtype (Q1, Q3, Q4).} Clicking the Basal bar selects 199 patients. In one click, the KPI
-tiles show a median age of 54.5 years against 61.8 overall, the survival chart switches to ``selection vs rest''
-(63\% alive at five years against 84\%), the mutation chart shows \emph{TP53} mutated in 88\% of the selection
-against 28\% of the rest, and the projection shows that 172 of the 199 patients fall in one K-means cluster
-(Fig.~\ref{fig:linked}).
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.8\textwidth]{figures/fig_linked.png}
-\caption{The Basal selection seen on two other pages: mutations (selection vs rest) and the PCA projection (the
-rest in grey).}
-\label{fig:linked}
-\end{figure*}
+\textbf{One click on a subtype (Q1, Q3, Q4).} Clicking the Basal bar (\fb{fig:overview}{11}) selects 199 patients.
+In one click, the KPI tiles show a median age of 54.5 years against 61.8 overall, the survival chart switches to
+``selection vs rest'' (63\% alive at five years against 84\%), the mutation chart shows \emph{TP53} mutated in 88\%
+of the selection against 28\% of the rest (\fb{fig:linked}{A}), and the projection shows that 172 of the 199
+patients fall in one K-means cluster (\fb{fig:linked}{B}).
 
 \textbf{Finding a technical artefact (Q7).} With t-SNE and DBSCAN at their default settings, DBSCAN isolates a
 small island of exactly 18 patients. Clicking that cluster in the composition table selects them. The patient
@@ -496,13 +513,12 @@ values on a few unrelated genes, which points to a technical artefact rather tha
 removes them from every view, and a new Run recomputes the projection without them.
 
 \textbf{Do clusters found from genes alone have a different prognosis? (Q5, Q6)} With PCA and K-means ($k=4$),
-cluster C3 (362 patients) is 48\% Basal-like and 24\% claudin-low, and its five-year survival is 65\% against
-84--86\% for the other clusters. In the Overview, the survival chart can then be split by cluster, and the mutation
-chart and the heatmap offer a ``by cluster'' mode (Q2 and Q4 for the clusters).
+cluster C3 (362 patients) is 48\% Basal-like and 24\% claudin-low (\fb{fig:clu}{4}), and its five-year survival is
+65\% against 84--86\% for the other clusters (\fb{fig:clu}{5}). In the Overview, the survival chart can then be
+split by cluster, and the mutation chart and the heatmap offer a ``by cluster'' mode (Q2 and Q4 for the clusters).
 
-\textbf{Scaling.} On the 1,904 patients and a standard laptop, PCA with K-means and Ward each take under 1\,s,
-the $R_{NX}$ curve about 2\,s and t-SNE about 12\,s. Any setting computed before is returned instantly from the
-cache.
+\textbf{Scaling.} On the 1,904 patients and a standard laptop, PCA with K-means and Ward each take under 1\,s, the
+$R_{NX}$ curve about 2\,s and t-SNE about 12\,s. Any setting computed before is returned instantly from the cache.
 
 % ===========================================================================
 \section{Responsiveness, limitations and future work}\label{sec:future}
@@ -532,14 +548,14 @@ server-side cache would serve several users.
 % ===========================================================================
 \footnotesize
 \begin{thebibliography}{9}\setlength{\itemsep}{0pt}
-\bibitem{curtis2012} C.~Curtis et al., ``The genomic and transcriptomic architecture of 2,000 breast tumours
-reveals novel subgroups'', \emph{Nature} 486:346--352, 2012.
-\bibitem{kaggle} R.~Alharbi, ``Breast cancer gene expression profiles (METABRIC)'', Kaggle dataset, 2020.
-\bibitem{parker2009} J.~S.~Parker et al., ``Supervised risk predictor of breast cancer based on intrinsic
-subtypes'', \emph{Journal of Clinical Oncology} 27(8):1160--1167, 2009.
-\bibitem{kaplan1958} E.~L.~Kaplan and P.~Meier, ``Nonparametric estimation from incomplete observations'',
+\bibitem{curtis} C.~Curtis et al., ``The genomic and transcriptomic architecture of 2,000 breast tumours reveals
+novel subgroups'', \emph{Nature} 486:346--352, 2012.
+\bibitem{alharbi} R.~Alharbi, ``Breast cancer gene expression profiles (METABRIC)'', Kaggle dataset, 2020.
+\bibitem{parker} J.~S.~Parker et al., ``Supervised risk predictor of breast cancer based on intrinsic subtypes'',
+\emph{Journal of Clinical Oncology} 27(8):1160--1167, 2009.
+\bibitem{kaplan} E.~L.~Kaplan and P.~Meier, ``Nonparametric estimation from incomplete observations'',
 \emph{JASA} 53(282):457--481, 1958.
-\bibitem{munzner2014} T.~Munzner, \emph{Visualization Analysis and Design}, CRC Press, 2014.
+\bibitem{munzner} T.~Munzner, \emph{Visualization Analysis and Design}, CRC Press, 2014.
 \bibitem{software} Software: Dash and Plotly (Plotly Technologies, \url{https://plotly.com}); pandas; NumPy;
 scikit-learn (F.~Pedregosa et al., \emph{JMLR} 12, 2011); SciPy (P.~Virtanen et al., \emph{Nature Methods} 17,
 2020); umap-learn (L.~McInnes, J.~Healy and J.~Melville, arXiv:1802.03426, 2018).
@@ -547,8 +563,8 @@ scikit-learn (F.~Pedregosa et al., \emph{JMLR} 12, 2011); SciPy (P.~Virtanen et 
 \bibitem{course} LDACS2210 course material, UCLouvain, 2026: practical sessions TP1--TP6 (visualisation,
 clustering, Dash, dimensionality reduction), lectures 04--06 on clustering, and J.~A.~Lee's lecture on
 dimensionality reduction.
-\bibitem{lee2009} J.~A.~Lee and M.~Verleysen, ``Quality assessment of dimensionality reduction: rank-based
-criteria'', \emph{Neurocomputing} 72(7--9):1431--1443, 2009.
+\bibitem{lee} J.~A.~Lee and M.~Verleysen, ``Quality assessment of dimensionality reduction: rank-based criteria'',
+\emph{Neurocomputing} 72(7--9):1431--1443, 2009.
 \end{thebibliography}
 
 \end{document}
