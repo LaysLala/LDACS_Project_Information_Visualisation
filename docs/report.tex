@@ -399,9 +399,9 @@ clustering algorithm (K-means with $k$, hierarchical with $k$ and the linkage, o
 \code{min\_samples}). Nothing heavy runs until the user presses \emph{Run}, on the patients kept by the filters.
 A status line then reports the result and the computing time. The projection (\fb{fig:clu}{2}) is coloured by
 cluster or by any of the 688 variables, and a lasso or box shares a selection with every page. The diagnostics card
-(\fb{fig:clu}{3}) has three tabs: \emph{Choose $k$} (W, B and the Calinski--Harabasz index for $k=2\ldots8$, or the
-$k$-distance curve for DBSCAN), \emph{Quality} (the $R_{NX}$ curve of the projection) and \emph{Dendrogram} (with
-the cut, and clickable branches). The composition table (\fb{fig:clu}{4}) gives the share of each subtype inside
+(\fb{fig:clu}{3}) has four tabs: \emph{Choose $k$} (W, B and the Calinski--Harabasz index for $k=2\ldots8$, or the
+$k$-distance curve for DBSCAN), \emph{Quality} (the $R_{NX}$ curve of the projection), \emph{Scree} (PCA only) and
+\emph{Dendrogram} (with the cut, and clickable branches). The composition table (\fb{fig:clu}{4}) gives the share of each subtype inside
 each cluster with the purity, and the last card (\fb{fig:clu}{5}) the survival per cluster. The last result is
 stored app-wide, so the other pages offer ``by cluster'' options.
 
@@ -415,8 +415,9 @@ so that a setting always gives the same picture.
 
 \subsection{Dimensionality reduction}
 \textbf{PCA} (linear) projects the patients on the two directions of largest variance, and the axes show the share
-of variance they explain (8.0\% and 6.7\%, \fb{fig:clu}{2}). The variance is spread over many components (33 are
-needed for half of it, with no clear elbow), so a 2-D view can only show part of the structure. \textbf{t-SNE}
+of variance they explain (8.0\% and 6.7\%, \fb{fig:clu}{2}). The \emph{Scree} tab plots the variance explained by
+each component and its cumulative sum: the first two hold only 14.7\%, 33 components are needed for half of it and
+there is no clear elbow, so a 2-D view can only show part of the structure. \textbf{t-SNE}
 \cite{tsne} (non-linear) turns distances into neighbourhood probabilities and places the points so that close
 patients stay close. Its \emph{perplexity} (5--50) sets the effective number of neighbours. \textbf{UMAP}
 \cite{software} builds a graph of each patient's nearest neighbours and lays it out in 2-D. The \emph{number of
