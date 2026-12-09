@@ -405,6 +405,17 @@ and call it. The gene heatmap's `y` positions are sent as a plain list (`ypos.to
 **Checked** in headless Chrome: all five heatmaps (and both columns of the composition chart) react to a click, with no
 server or browser errors.
 
+### Scree plot added (2026-12-09, after the one-on-one with the TA)
+
+A fourth Diagnostics tab, **Scree**, active only when PCA is the projection (otherwise: "Choose PCA and press Run"):
+bars = share of the variance explained by each of the first 40 principal components, line = cumulative share, PC1 + PC2
+circled ("the 2-D view"). Note under the chart: PC1 + PC2 = 14.7%; 33 components for 50%, 161 for 80% (of 489).
+Code: `analysis.pca_variance(ids)` (full PCA, cached, 0.3 s) and `figures.scree_figure`.
+
+*What it answers:* how much of the 489-D information the 2-D PCA view can show at all (only 14.7%), and why the
+structure is spread over many directions (no clear elbow). This is consistent with R_NX and with the "no well-separated groups"
+reading of Choose k.
+
 ---
 
 ## 3. Course mapping

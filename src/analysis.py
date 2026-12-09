@@ -274,6 +274,12 @@ def choose_k(space_name: str, proj: tuple, ids: tuple, k_max: int = 8) -> pd.Dat
 
 
 @lru_cache(maxsize=8)
+def pca_variance(ids: tuple) -> np.ndarray:
+    """Share of the total variance explained by each principal component (all of them), for the scree plot."""
+    return pca(genes(ids))[1].explained_variance_ratio_
+
+
+@lru_cache(maxsize=8)
 def rnx(proj: tuple, ids: tuple) -> tuple[np.ndarray, np.ndarray, float]:
     """R_NX(K) of the projection w.r.t. the 489-D space, sampled on a log grid of K."""
     curve = rnx_curve(genes(ids), projection(*proj, ids)[0])

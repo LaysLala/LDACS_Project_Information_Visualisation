@@ -946,6 +946,31 @@ def kdistance_figure(kd: np.ndarray, eps: float, pct: float, min_samples: int, h
     return fig
 
 
+def scree_figure(ratios: np.ndarray, n_show: int = 40, height: int = 300) -> go.Figure:
+    """Scree plot of PCA: variance explained by each component (bars) and cumulated (line), first n_show PCs."""
+    pct = np.asarray(ratios) * 100
+    cum = np.cumsum(pct)
+    n = min(n_show, len(pct))
+    pcs = np.arange(1, n + 1)
+    fig = go.Figure()
+    fig.add_trace(go.Bar(x=pcs, y=pct[:n], name="Each component", marker_color=OTHER_COLOR,
+                         customdata=cum[:n],
+                         hovertemplate="PC%{x}: %{y:.1f}% (cumulative %{customdata:.1f}%)<extra></extra>"))
+    fig.add_trace(go.Scatter(x=pcs, y=cum[:n], mode="lines+markers", name="Cumulative",
+                             line=dict(color=CATEGORICAL[0], width=2), marker=dict(size=4),
+                             hovertemplate="PC1 to PC%{x}: %{y:.1f}%<extra></extra>"))
+    fig.add_trace(go.Scatter(x=[2], y=[cum[1]], mode="markers+text", showlegend=False, hoverinfo="skip",
+                             marker=dict(size=10, color="rgba(0,0,0,0)", line=dict(color=TEXT, width=2)),
+                             text=[f"PC1 + PC2 = {cum[1]:.1f}% (the 2-D view)"], textposition="middle right"))
+    if cum[n - 1] >= 50:
+        fig.add_hline(y=50, line_dash="dot", line_color=AXIS)
+    fig.update_layout(height=height, margin=dict(l=8, r=8, t=8, b=8), bargap=0.15,
+                      legend=dict(x=0.98, xanchor="right", y=0.02, yanchor="bottom", bgcolor="rgba(255,255,255,0.8)"),
+                      xaxis=dict(title="Principal component", dtick=5),
+                      yaxis=dict(title="Variance explained (%)", range=[0, min(100, np.ceil(cum[n - 1] / 10) * 10 + 10)]))
+    return fig
+
+
 def rnx_figure(K: np.ndarray, R: np.ndarray, auc: float, method: str, height: int = 300) -> go.Figure:
     name = {"pca": "PCA", "tsne": "t-SNE", "umap": "UMAP"}[method]
     fig = go.Figure(go.Scatter(x=K, y=R, mode="lines", line=dict(color=CATEGORICAL[0], width=2),

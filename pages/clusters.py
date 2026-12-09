@@ -98,11 +98,14 @@ diagnostics_card = card("Diagnostics", [
 ], help_text="Choose k: K-means within-cluster (W) and between-cluster (B) variation and the Calinski-Harabasz "
              "index for k = 2..8 (a clear elbow in W or a peak in CH suggests a k); for DBSCAN, the sorted "
              "k-distance curve with the chosen eps. Projection quality: R_NX(K), the share of each patient's K "
-             "nearest neighbours (in 489-D) kept in the 2-D view (0 = random, 1 = perfect). Dendrogram "
-             "(hierarchical only): the dashed line is the cut; click a branch to select its patients.",
+             "nearest neighbours (in 489-D) kept in the 2-D view (0 = random, 1 = perfect). Scree (PCA only): "
+             "share of the variance explained by each principal component (bars) and cumulated (line); the "
+             "2-D view keeps only PC1 + PC2. Dendrogram (hierarchical only): the dashed line is the cut; click a "
+             "branch to select its patients.",
    controls=[dcc.RadioItems(id="cl-diag", className="segmented", inline=True, value="k", persistence=True,
                             options=[{"label": "Choose k", "value": "k"},
                                      {"label": "Quality", "value": "quality"},
+                                     {"label": "Scree", "value": "scree"},
                                      {"label": "Dendrogram", "value": "tree"}])],
    class_name="span-4")
 
@@ -248,6 +251,15 @@ def diagnostics(res, tab):
         return (figures.rnx_figure(K, R, auc, res["method"], 330),
                 f"How well the 2-D view keeps each patient's neighbours from the 489-D space (AUC = {auc:.3f}; "
                 "t-SNE is usually best for small K, PCA for large K).")
+    if tab == "scree":
+        if res["method"] != "pca":
+            return figures.empty_figure("Choose PCA and press Run to see the scree plot", 330), ""
+        ratios = analysis.pca_variance(ids)
+        cum = ratios.cumsum()
+        n50, n80 = int((cum < 0.5).sum()) + 1, int((cum < 0.8).sum()) + 1
+        return (figures.scree_figure(ratios, 40, 330),
+                f"PC1 + PC2 explain {cum[1]:.1%} of the variance of the 489 genes: the 2-D view shows only "
+                f"this share. {n50} components are needed for 50%, {n80} for 80% (first 40 of {len(ratios)} shown).")
     if tab == "tree":
         if res["algo"] != "hierarchical":
             return figures.empty_figure("Choose Hierarchical clustering and press Run to see the dendrogram", 330), ""
