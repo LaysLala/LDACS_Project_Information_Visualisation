@@ -33,7 +33,20 @@ put it.
 
 ---
 
-## 2. Project structure
+## 2. Installation and running
+
+Requires Python 3.10 or newer. From the project root:
+
+```bash
+pip install -r requirements.txt
+python app.py
+```
+
+Then open <http://127.0.0.1:8050> in a browser. A short guide opens on the first visit.
+
+---
+
+## 3. Project structure
 
 ```
 ├── app.py                  entry point of the dashboard (layout shell)
@@ -59,11 +72,9 @@ put it.
 
 All file paths in the code are relative to the project root.
 
-Run `python app.py` to start the files and visualize the dashboard. A short guide opens on the first visit
-
 ---
 
-## 3. Exploratory notebook
+## 4. Exploratory notebook
 
 `notebooks/Exploratory.ipynb` contains the exploratory analysis behind the
 design of the dashboard. Besides `requirements.txt`, it needs:
